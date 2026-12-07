@@ -392,6 +392,7 @@
     overflow-y: auto; transform: none !important; z-index: 60; border-radius: 16px 16px 0 0;
     padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0, 0, 0, .25);
   }
+  body.touch #verMenu { bottom: 0; width: auto; max-height: 72vh; }   /* (its own placement, above the button, would put it off the top of the screen) */
   body.touch .menu.list > button { padding: 12px 12px; font-size: 15px; }
   body.touch .menu.list .kb { display: none; }
   body.touch .menu button:not(.swatch), body.touch .menu select { min-height: 38px; font-size: 14px; }
@@ -760,6 +761,11 @@
 <!-- What each version changed, newest first: release.py adds an entry, and the menu above shows them. -->
 <script id="changelog" type="application/json">
 [
+ {
+  "version": "2026.12.07.1553",
+  "summary": "Fixed: on phones and tablets the version menu (and its changelog) didn't open.",
+  "notes": "In touch mode the version menu now opens from the bottom of the screen, from the version number on the home page or ⋯ → About and updates while editing."
+ },
  {
   "version": "2026.12.07.1549",
   "summary": "Fixed: the web app's home page had no way to start a new diagram on phones.",
@@ -6163,7 +6169,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.07.1549', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1553', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 // APP_WEB: this is the web app (build.py's docs/, on GitHub Pages). APP_WEB_URL: where it lives, for the plain HTML copy to point to.
 const APP_WEB = false, APP_WEB_URL = 'https://wmbanner.github.io/spider-diagram/';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;   // installed, in its own window
