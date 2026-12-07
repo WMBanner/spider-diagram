@@ -11,7 +11,7 @@ Make spider diagrams (mind maps) quickly with the keyboard, then export them as 
 | **Windows** | [spider-diagram-windows.cmd](https://github.com/WMBanner/spider-diagram/releases/latest/download/spider-diagram-windows.cmd) | Double-click it. If Windows says "Windows protected your PC", click **More info → Run anyway**. |
 | **Mac** | [spider-diagram-mac.zip](https://github.com/WMBanner/spider-diagram/releases/latest/download/spider-diagram-mac.zip) | Unzip it and double-click `spider-diagram-mac.command`. The first time, right-click it and choose **Open**. |
 | **Linux** | [spider-diagram-linux](https://github.com/WMBanner/spider-diagram/releases/latest/download/spider-diagram-linux) | Make it runnable (`chmod +x spider-diagram-linux`) and run it. |
-| **Chromebook** (or browser only) | [spider-diagram-chromeos.html](https://github.com/WMBanner/spider-diagram/releases/latest/download/spider-diagram-chromeos.html) | Open it in your browser. Browser only mode has reduced functionality for saving and loading, and cannot automatically update. |
+| **Chromebook, phone, tablet** (or any browser) | [wmbanner.github.io/spider-diagram](https://wmbanner.github.io/spider-diagram/) | Open it, then install it: **Install** in the app (or the browser's install button); on an iPhone or iPad, **Share → Add to Home Screen**. It works offline and always has the newest version. Saving works best in Chrome on a computer or Chromebook; elsewhere, Save downloads the diagram file. |
 
 The Windows, Mac and Linux versions need **Python 3.8 or newer** ([python.org](https://www.python.org/downloads/); on Windows, tick "Add python.exe to PATH" while installing). They open the app in your web browser and give it proper Save / Open dialogs and a homepage of all your diagrams.
 

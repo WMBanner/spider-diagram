@@ -4528,6 +4528,7 @@ const THEME_STORE = 'spider-diagram:theme';
 function setTheme(t, remember = true) {
   appTheme = t;
   document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#1a1c20' : '#ffffff');
   $('#tTheme').textContent = `Switch to ${t === 'dark' ? 'light' : 'dark'} mode`;
   if (remember) try { localStorage.setItem(THEME_STORE, t); } catch {}
   $('#bTheme').innerHTML = icon(t === 'dark' ? 'sun' : 'moon');
@@ -6151,11 +6152,22 @@ svg.addEventListener('dblclick', e => {
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
 const APP_VERSION = 'dev', APP_UPDATE_URL = '';
+// APP_WEB: this is the web app (build.py's docs/, on GitHub Pages). APP_WEB_URL: where it lives, for the plain HTML copy to point to.
+const APP_WEB = false, APP_WEB_URL = '';
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;   // installed, in its own window
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installPrompt = null;   // the browser's own "install this app" (Chrome, Edge, Android), saved for the Install button
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (APP_WEB) { aboutApp.canInstall = true; showInstallOffer(); } });
+addEventListener('appinstalled', () => { if (APP_WEB) { aboutApp.installed = true; showInstallOffer(); sendSystemOnce(); } });
+if (APP_WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // (works offline)
+// Installed on a Chromebook (or with Chrome), double-clicking a .spider file opens it here.
+if (APP_WEB && 'launchQueue' in window) launchQueue.setConsumer(async p => { if (p.files?.length) openFile(await p.files[0].getFile()); });
 let aboutApp = { version: APP_VERSION, updates: false, canInstall: false, installed: false };
 const INSTALL_STORE = 'spider-diagram:no-install-offer';
 async function loadAbout() {
   if (HOST) try { aboutApp = await api('/api/about'); } catch {}
   else aboutApp.updates = !!APP_UPDATE_URL && APP_VERSION !== 'dev';
+  if (APP_WEB) { aboutApp.installed = standalone(); aboutApp.canInstall = !!installPrompt || isIOS; }
   const dev = aboutApp.version === 'dev';
   devCopy = dev; $('#verTouch').hidden = !touchScreen && !touchOn && !dev;
   $('#verLabel').textContent = dev ? 'Development copy' : 'v' + aboutApp.version;
@@ -6223,7 +6235,7 @@ function showVersion() {
 // Newest published version, or null if this one is up to date (or there's no connection).
 async function newerVersion() {
   if (HOST) { const r = await api('/api/update/check'); return r.available ? r : null; }
-  const r = await (await fetch(APP_UPDATE_URL + 'version.json?t=' + Date.now(), { cache: 'no-store' })).json();
+  const r = await (await fetch((APP_WEB ? '' : APP_UPDATE_URL) + 'version.json?t=' + Date.now(), { cache: 'no-store' })).json();
   return r.version > APP_VERSION ? r : null;
 }
 // Checking in the background (every half a minute) is quiet: no "Checking…", and a check that fails
@@ -6243,8 +6255,9 @@ async function checkUpdate(manual) {
 }
 let updateDismissed = null, updating = false;   // "Later" (for that version): the button still says there's an update, but the notice stays away until a newer one
 function showUpdateBar() {
-  $('#updateText').textContent = `Version ${updateInfo.version} is ready: ${updateInfo.summary || 'a new version of Spider Diagram.'}`;
-  $('#updateGo').textContent = HOST ? 'Update now' : 'Download it';
+  $('#updateText').textContent = `Version ${updateInfo.version} is ready: ${updateInfo.summary || 'a new version of Spider Diagram.'}`
+    + (!HOST && !APP_WEB && APP_WEB_URL ? ' The web app always has the newest version and can be installed: save this diagram first (File → Save), then open it there.' : '');
+  $('#updateGo').textContent = HOST ? 'Update now' : APP_WEB ? 'Reload' : APP_WEB_URL ? 'Open the web app' : 'Download it';
   $('#updateGo').disabled = false;
   $('#updateGo').hidden = false;
   $('#updateBar').hidden = false;
@@ -6253,7 +6266,9 @@ async function runUpdate() {
   const v = updateInfo.version, go = $('#updateGo');
   if (editing) finishEdit();
   flushNotes();
-  if (!HOST) {   // the plain HTML copy can't replace itself: download the new one to use instead
+  if (APP_WEB) { location.reload(); return; }   // (the site has the new version)
+  if (!HOST && APP_WEB_URL) { open(APP_WEB_URL, '_blank', 'noopener'); return; }   // the plain HTML copy: the web app
+  if (!HOST) {   // (copies from before the web app) can't replace themselves: download the new one to use instead
     try {
       const blob = await (await fetch(APP_UPDATE_URL + 'spider-diagram-chromeos.html?v=' + v, { cache: 'no-store' })).blob();
       const a = document.createElement('a');
@@ -6296,11 +6311,27 @@ function showInstallOffer() {
   let no = false; try { no = !!localStorage.getItem(INSTALL_STORE); } catch {}
   const show = aboutApp.canInstall && !aboutApp.installed && !no && !installLater && !tut;
   $('#homeInstall').hidden = !show;
-  if (show) $('#homeInstallText').textContent = 'Install Spider Diagram? ' + ({
+  if (show && APP_WEB) {
+    $('#homeInstallText').textContent = 'Install Spider Diagram? It gets its own icon, opens in its own window, and works offline.';
+    $('#homeInstallBtn').hidden = false;
+  }
+  else if (show) $('#homeInstallText').textContent = 'Install Spider Diagram? ' + ({
     Windows: 'It goes in your Start menu', Darwin: 'It goes in Applications and Launchpad' }[aboutApp.system] || 'It goes in your apps menu')
     + ', .spider files open with it, and it keeps itself up to date.';
 }
 on('#homeInstallBtn', 'click', async () => {
+  if (APP_WEB) {
+    if (!installPrompt) {   // iPhone and iPad: there's no install button for a page to press, so say how
+      $('#homeInstallText').textContent = 'Tap the Share button (the square with an arrow), then Add to Home Screen.';
+      $('#homeInstallBtn').hidden = true;
+      return;
+    }
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    installPrompt = null;
+    if (outcome === 'accepted') { aboutApp.installed = true; showInstallOffer(); toast('Installed! It has its own icon now'); }
+    return;
+  }
   try {
     await api('/api/install');
     aboutApp.installed = true; showInstallOffer(); sendSystemOnce();
@@ -6343,7 +6374,7 @@ function systemInfo() {
   return {
     os: aboutApp.system || navigator.userAgentData?.platform || navigator.platform, osVersion: aboutApp.osVersion || null, ua, browser: brand || null,
     screen: `${screen.width}×${screen.height} @${devicePixelRatio}x`, window: `${innerWidth}×${innerHeight}`,
-    language: navigator.language, launcher: !!HOST, installed: !!aboutApp.installed, theme: appTheme,
+    language: navigator.language, launcher: !!HOST, web: APP_WEB, standalone: standalone(), installed: !!aboutApp.installed, theme: appTheme,
     touch: navigator.maxTouchPoints > 0, touchControls: touchOn, cores: navigator.hardwareConcurrency || null,
     // the launcher knows the real amount; browsers only give a rough one (Chrome-like ones, at most 8 GB)
     memory: aboutApp.memory || navigator.deviceMemory || null, memoryExact: !!aboutApp.memory,
@@ -6359,7 +6390,7 @@ errHooks.push(e => {
   if (!$('#reportsDlg').hidden) showErrorLog();
 });
 // Sent again when any of these change (a new version, installing, a system update), not every time it opens.
-const systemKey = () => JSON.stringify([aboutApp.version, !!HOST, !!aboutApp.installed, aboutApp.osVersion || null, aboutApp.memory || null, touchOn]);
+const systemKey = () => JSON.stringify([aboutApp.version, !!HOST, !!aboutApp.installed, standalone(), aboutApp.osVersion || null, aboutApp.memory || null, touchOn]);
 function sendSystemOnce() {
   if (reportChoice() !== 'full' || !reportsLive()) return;
   let sent = null; try { sent = localStorage.getItem(SYSTEM_SENT_STORE); } catch {}
