@@ -1,10 +1,10 @@
 {
- "version": "2026.12.07.1544",
+ "version": "2026.12.07.1549",
  "base": "2026.12.07.1544",
- "summary": "Spider Diagram is now a web app you can install on phones, tablets and Chromebooks.",
+ "summary": "Fixed: the web app's home page had no way to start a new diagram on phones.",
  "sha256": {
-  "spider-diagram-linux": "9eccc03d7e7affeb810eb0e8ac721650f582ba751d8976c65e8264aa24d17bcf",
-  "spider-diagram-windows.cmd": "8b7faaccf85841b5a04da86d23de6d6e5900b62b5d330517683806859adb5234",
-  "spider-diagram-chromeos.html": "581b449fc713be05e8d67033177494e0fafcc31e80cf186692b38ae70d49d9ad"
+  "spider-diagram-linux": "78da65ec8f0fb79871e81269263161c66623aa7f37f9eda277519290123291c7",
+  "spider-diagram-windows.cmd": "fa5748940ba741ddd935ed9c53707f1f29234352090b98b126c269cc3835ab0d",
+  "spider-diagram-chromeos.html": "d0d73b94acf039b3b4b56ec35c426fcbc78250c914f2f25a451e1c6715833091"
  }
 }

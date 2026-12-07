@@ -1,5 +1,5 @@
-// Spider Diagram 2026.12.07.1544: keeps the web app working offline (made by build.py)
-const CACHE = 'spider-diagram-2026.12.07.1544';
+// Spider Diagram 2026.12.07.1549: keeps the web app working offline (made by build.py)
+const CACHE = 'spider-diagram-2026.12.07.1549';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

@@ -761,6 +761,11 @@
 <script id="changelog" type="application/json">
 [
  {
+  "version": "2026.12.07.1549",
+  "summary": "Fixed: the web app's home page had no way to start a new diagram on phones.",
+  "notes": "The New diagram card now shows even without a library, and the home page no longer pops the keyboard up on phones."
+ },
+ {
   "version": "2026.12.07.1544",
   "summary": "Spider Diagram is now a web app you can install on phones, tablets and Chromebooks.",
   "notes": "Open wmbanner.github.io/spider-diagram in any browser and install it: it gets its own icon, works offline, and always has the newest version. On a Chromebook, .spider files open with it. The download-it-yourself HTML file now points you there for updates."
@@ -5377,11 +5382,13 @@ async function showHome() {
   closeMenu();
   homeEl.hidden = false;
   const search = $('#homeSearch');
-  search.focus({ preventScroll: true }); search.select();
+  if (!touchOn) { search.focus({ preventScroll: true }); search.select(); }   // (on a phone it would pop the keyboard up)
   if (!HOST) {
     library = null;
     $('#homeStatus').textContent = '';
-    $('#homeGrid').innerHTML = `<div class="home-empty">Your library of diagrams needs the Spider Diagram app (<b>spider-diagram-linux</b> or <b>spider-diagram-mac.command</b>).<br>In this browser you can still open a file or start a new diagram.</div>`;
+    const why = APP_WEB ? 'Your diagrams are saved as files on this device: open one with <b>Open</b>, or start a new one.'
+      : 'Your library of diagrams needs the Spider Diagram launcher.<br>In this browser you can still open a file or start a new diagram.';
+    $('#homeGrid').innerHTML = `<button class="card new" id="homeNewCard">${icon('plus')}New diagram</button><div class="home-empty">${why}</div>`;
     return;
   }
   $('#homeStatus').textContent = library ? '' : 'Finding your diagrams…';
@@ -6156,7 +6163,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.07.1544', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1549', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 // APP_WEB: this is the web app (build.py's docs/, on GitHub Pages). APP_WEB_URL: where it lives, for the plain HTML copy to point to.
 const APP_WEB = false, APP_WEB_URL = 'https://wmbanner.github.io/spider-diagram/';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;   // installed, in its own window
