@@ -624,6 +624,7 @@
       <label><input type="radio" name="reports" value="off"><span><b>Nothing</b>Nothing leaves this computer.</span></label>
     </div>
     <p class="rep-never">Never sent: your diagrams, notes, file names, or anything you type.</p>
+    <p id="repDev" class="rep-never" hidden>This copy has been changed since the last published version, so it doesn't send anything.</p>
     <details id="errLogBox"><summary>Error log on this computer (<span id="errCount">0</span>)</summary>
       <pre id="errLog"></pre>
       <div class="row"><button id="errCopy">Copy</button><button id="errFile" hidden>Show log file</button><span class="grow"></span><button id="errClear">Clear</button></div>
@@ -1267,7 +1268,7 @@ function logError(err, where = '') {
     const key = message + '|' + stack.split('\n').slice(0, 3).join('|');
     errSeen.set(key, (errSeen.get(key) || 0) + 1);
     if (errSeen.get(key) > 1) return;   // each distinct error once per session: a loop mustn't flood anything
-    let version = 'loading'; try { version = APP_VERSION; } catch {}
+    let version = 'loading'; try { version = aboutApp.version; } catch {}
     const e = { at: new Date().toISOString(), version, where: scrub(where), message, stack };
     let list = []; try { list = JSON.parse(localStorage.getItem(ERR_STORE)) || []; } catch {}
     list.push(e);
@@ -6063,13 +6064,14 @@ function reportId() {
     return id;
   } catch { return 'unknown'; }
 }
-// Development copies don't send anything (they'd fill the reports with the developer's own tinkering).
-const reportsLive = () => APP_VERSION !== 'dev' && !!REPORT_URL;
+// Changed copies don't send anything (they'd fill the reports with the developer's own tinkering). A source
+// folder that's exactly a published version counts as that version: the launcher says so in /api/about.
+const reportsLive = () => aboutApp.version !== 'dev' && !!REPORT_URL;
 function sendReport(items) {
   if (!reportsLive() || !items.length) return;
   // text/plain keeps it a "simple" request: no extra round trip to ask permission first.
   fetch(REPORT_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ install: reportId(), version: APP_VERSION, items }) }).catch(() => {});
+    body: JSON.stringify({ install: reportId(), version: aboutApp.version, items }) }).catch(() => {});
 }
 function systemInfo() {
   const ua = navigator.userAgent, brand = navigator.userAgentData?.brands?.filter(b => !/not.?a.?brand/i.test(b.brand)).map(b => `${b.brand} ${b.version}`).join(', ');
@@ -6092,9 +6094,9 @@ errHooks.push(e => {
 function sendSystemOnce() {
   if (reportChoice() !== 'full' || !reportsLive()) return;
   let sent = null; try { sent = localStorage.getItem(SYSTEM_SENT_STORE); } catch {}
-  if (sent === APP_VERSION) return;
+  if (sent === aboutApp.version) return;
   sendReport([{ kind: 'system', data: systemInfo() }]);
-  try { localStorage.setItem(SYSTEM_SENT_STORE, APP_VERSION); } catch {}
+  try { localStorage.setItem(SYSTEM_SENT_STORE, aboutApp.version); } catch {}
 }
 function errorList() { try { return JSON.parse(localStorage.getItem(ERR_STORE)) || []; } catch { return []; } }
 const errorText = () => errorList().map(e => `${e.at}  ${e.version}  ${e.where}\n${e.message}${e.stack ? '\n  ' + e.stack.replace(/\n/g, '\n  ') : ''}`).join('\n\n');
@@ -6109,6 +6111,7 @@ function openReports(first = false) {
   $('#reportsDlg .if-home').hidden = !HOST;
   $('#errFile').hidden = !HOST;
   $('#errLogBox').hidden = first;
+  $('#repDev').hidden = aboutApp.version !== 'dev';
   for (const r of document.querySelectorAll('[name="reports"]')) r.checked = r.value === reportChoice();
   $('#reportsSave').disabled = !document.querySelector('[name="reports"]:checked');
   showErrorLog();
@@ -6684,8 +6687,7 @@ try { resumeTut = localStorage.getItem(TUT_STORE); } catch {}
 if (firstRun && !launchedWithFile) startTutorial();
 else if (resumeTut != null && !launchedWithFile && TUT_STEPS[+resumeTut]) showTutStep(+resumeTut);   // carry on where you left off
 else if (HOST && !launchedWithFile && !dirty) { leaveDiagram(); showHome(); }   // begin on the homepage, unless there's unsaved work to carry on with
-loadAbout();
-setTimeout(maybeAskReports, 1500);   // after loadAbout has had a moment to say which system this is
+loadAbout().finally(() => setTimeout(maybeAskReports, 1500));   // once loadAbout has said which version and system this is
 </script>
 </body>
 </html>
