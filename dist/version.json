@@ -1,10 +1,10 @@
 {
- "version": "2026.12.07.1415",
+ "version": "2026.12.07.1424",
  "base": "2026.12.07.1415",
- "summary": "Small fixes can now install themselves quietly, and system reports include your computer's real memory.",
+ "summary": "System reports now include your operating system's real version.",
  "sha256": {
-  "spider-diagram-linux": "f08d0ef88a6deae09a8471fa30c941ffb8681f18df7a066abfec378c3a0da42f",
-  "spider-diagram-windows.cmd": "235959105a4b2556f222d4d7c382a13b0b1005d9ff2a2dd58be33b4b672cd3c4",
-  "spider-diagram-chromeos.html": "d2edd41c817bb3bd5c7550dc54ed0a9e64b31162b9e582f345b3a902908dc70e"
+  "spider-diagram-linux": "285135af1cc65d6e479185b7aac905e857ebda4e0c38547ddc64ac06e0c46993",
+  "spider-diagram-windows.cmd": "ca45e29eee9e502ffa6afbf3aedbbbbed0d137eb537997559c7567823b30140f",
+  "spider-diagram-chromeos.html": "c9eb75126bd701de9809651a5e7adcf80363621177f09ecae75d2cf6b3b6acbd"
  }
 }

@@ -619,7 +619,7 @@
     <h2 id="reportsTitle">Help make Spider Diagram better?</h2>
     <p>If something goes wrong on your computer, the developer can only fix it if they know about it. You can choose to send a little information when that happens. It's up to you, and you can change your mind any time from the version button in the bottom-right corner<span class="if-home"> or the homepage</span>.</p>
     <div class="rep-opts">
-      <label><input type="radio" name="reports" value="full"><span><b>System info and errors</b>Which version, operating system and browser you use, your screen size and how much memory your computer has, plus any errors.</span></label>
+      <label><input type="radio" name="reports" value="full"><span><b>System info and errors</b>Which version of the app, operating system and browser you use, your screen size and how much memory your computer has, plus any errors.</span></label>
       <label><input type="radio" name="reports" value="errors"><span><b>Errors only</b>Just what went wrong and where in the app, when something breaks.</span></label>
       <label><input type="radio" name="reports" value="off"><span><b>Nothing</b>Nothing leaves this computer.</span></label>
     </div>
@@ -649,6 +649,11 @@
 <!-- What each version changed, newest first: release.py adds an entry, and the menu above shows them. -->
 <script id="changelog" type="application/json">
 [
+ {
+  "version": "2026.12.07.1424",
+  "summary": "System reports now include your operating system's real version.",
+  "notes": "If you send system info, it now says which version of your operating system you use (for example macOS 15.2 or Windows 11), which browsers don't reveal."
+ },
  {
   "version": "2026.12.07.1415",
   "summary": "Small fixes can now install themselves quietly, and system reports include your computer's real memory.",
@@ -5896,7 +5901,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.07.1415', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1424', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 let aboutApp = { version: APP_VERSION, updates: false, canInstall: false, installed: false };
 const INSTALL_STORE = 'spider-diagram:no-install-offer';
 async function loadAbout() {
@@ -6086,7 +6091,7 @@ function sendReport(items) {
 function systemInfo() {
   const ua = navigator.userAgent, brand = navigator.userAgentData?.brands?.filter(b => !/not.?a.?brand/i.test(b.brand)).map(b => `${b.brand} ${b.version}`).join(', ');
   return {
-    os: aboutApp.system || navigator.userAgentData?.platform || navigator.platform, ua, browser: brand || null,
+    os: aboutApp.system || navigator.userAgentData?.platform || navigator.platform, osVersion: aboutApp.osVersion || null, ua, browser: brand || null,
     screen: `${screen.width}×${screen.height} @${devicePixelRatio}x`, window: `${innerWidth}×${innerHeight}`,
     language: navigator.language, launcher: !!HOST, installed: !!aboutApp.installed, theme: appTheme,
     touch: navigator.maxTouchPoints > 0, cores: navigator.hardwareConcurrency || null,
