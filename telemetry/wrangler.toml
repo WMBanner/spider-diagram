@@ -1,0 +1,9 @@
+name = "spider-diagram-reports"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "spider-diagram-reports"
+database_id = "871b237b-f0a4-4573-94f9-59122c4dbcaa"

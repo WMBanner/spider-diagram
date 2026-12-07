@@ -24,7 +24,7 @@ more from the homepage) plus every diagram you've opened or saved here. That lis
 
 The server stops by itself about two minutes after you close the tab.
 """
-import base64, hashlib, html, json, os, platform, re, secrets, shutil, struct, subprocess, sys, tempfile, threading, time, webbrowser, zlib
+import base64, hashlib, html, json, logging, logging.handlers, os, platform, re, secrets, shutil, struct, subprocess, sys, tempfile, threading, time, webbrowser, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
@@ -55,6 +55,28 @@ def config_dir():
     if SYSTEM == 'Windows':
         return Path(os.environ.get('APPDATA') or Path.home() / 'AppData' / 'Roaming') / 'Spider Diagram'
     return Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'spider-diagram'
+
+
+LOG = logging.getLogger('spider-diagram')
+
+
+def log_path():
+    return config_dir() / 'spider-diagram.log'
+
+
+def setup_log():
+    """A small log file next to the settings (two files of 256 KB at most): when the launcher starts,
+    anything that goes wrong in it, and errors from the page. Handy to send along with a bug report."""
+    try:
+        config_dir().mkdir(parents=True, exist_ok=True)
+        h = logging.handlers.RotatingFileHandler(log_path(), maxBytes=256_000, backupCount=1, encoding='utf-8')
+        h.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
+        LOG.addHandler(h)
+        LOG.setLevel(logging.INFO)
+    except OSError:
+        pass   # no log is better than no app
+    sys.excepthook = lambda *exc: LOG.critical('launcher crashed', exc_info=exc) or sys.__excepthook__(*exc)
+    threading.excepthook = lambda a: LOG.error('thread %s failed', a.thread and a.thread.name, exc_info=(a.exc_type, a.exc_value, a.exc_traceback))
 
 
 def documents_dir():
@@ -408,6 +430,15 @@ def route(path, req):
         return info(p)
     if path == '/api/about':
         return about()
+    if path == '/api/log':   # errors from the page, for the log file
+        for e in (req.get('entries') or [])[:20]:
+            LOG.error('page %s: %s%s', str(e.get('where', ''))[:80], str(e.get('message', ''))[:500],
+                      ('\n  ' + str(e.get('stack', ''))[:2000].replace('\n', '\n  ')) if e.get('stack') else '')
+        return {}
+    if path == '/api/log/show':
+        LOG.info('log shown')
+        reveal(log_path())
+        return {'path': str(log_path())}
     if path == '/api/install':
         return {'message': install()}
     if path == '/api/update/check':
@@ -485,6 +516,7 @@ class Handler(BaseHTTPRequestHandler):
         except LookupError as e:
             self.send(404, {'error': str(e)})
         except Exception as e:
+            LOG.exception('%s failed', self.path)
             self.send(500, {'error': str(e)})
 
 
@@ -717,6 +749,7 @@ SERVER = None
 
 def main():
     global SERVER
+    setup_log()
     args = sys.argv[1:]
     browser = '--no-browser' not in args
     args = [a for a in args if a != '--no-browser']
@@ -762,6 +795,7 @@ def main():
                 return
 
     threading.Thread(target=watchdog, daemon=True).start()
+    LOG.info('started %s on %s %s, Python %s', VERSION, SYSTEM, platform.release(), platform.python_version())
     print(f'Spider Diagram is running at {url}\nYou can minimise this window. It stops by itself a few seconds '
           'after you close the browser tab.')
     if browser:

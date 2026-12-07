@@ -29,6 +29,15 @@ All versions: [releases page](https://github.com/WMBanner/spider-diagram/release
 - Export as a PNG picture, a Word document, Markdown or plain text
 - Light and dark mode, and a step-by-step tutorial the first time you open it
 
+## Privacy
+
+Spider Diagram doesn't send anything unless you choose to. It asks once whether to send **system info and
+errors**, **errors only**, or **nothing**, and you can change that any time from the version button in the
+bottom-right corner (or the homepage). Your diagrams, notes, file names and anything you type are never sent.
+
+Errors are also kept on your own computer, in the same place (Reports and error log…), and in a log file
+next to the app's settings, so you can send them along with a bug report yourself.
+
 ## For developers
 
 `index.html` is the whole app and `spider-diagram.py` is the launcher. Run `python3 spider-diagram.py` to try your changes (refresh the page to see edits to `index.html`).

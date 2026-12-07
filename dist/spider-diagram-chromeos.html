@@ -154,6 +154,18 @@
   /* "Save changes?" when you leave a diagram */
   #leaveDlg { position: fixed; inset: 0; z-index: 48; display: grid; place-items: center; background: rgba(0,0,0,.35); }
   #leaveDlg[hidden] { display: none; }
+  #reportsDlg { position: fixed; inset: 0; z-index: 48; display: grid; place-items: center; background: rgba(0,0,0,.35); }
+  #reportsDlg[hidden] { display: none; }
+  #reportsDlg .dlg { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+  .rep-opts { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 2px; }
+  .rep-opts label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .rep-opts label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+  .rep-opts input { margin-top: 3px; }
+  .rep-opts b { display: block; color: var(--ink); font-size: 14px; }
+  #reportsDlg .rep-never { font-size: 12.5px; }
+  #errLogBox summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+  #errLog { max-height: 180px; overflow: auto; font-size: 11.5px; background: var(--hover); border-radius: 7px; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+  .ver-reports { display: block; width: 100%; margin-top: 8px; font-size: 12.5px; }
   .dlg { width: min(430px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 16px;
     background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--menu-shadow); }
   .dlg h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
@@ -602,6 +614,23 @@
     <div class="row"><button id="leaveDiscard">Don't save</button><span class="grow"></span><button id="leaveCancel">Cancel</button><button id="leaveSave" class="primary">Save</button></div>
   </div>
 </div>
+<div id="reportsDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="reportsTitle">
+    <h2 id="reportsTitle">Help make Spider Diagram better?</h2>
+    <p>If something goes wrong on your computer, the developer can only fix it if they know about it. You can choose to send a little information when that happens. It's up to you, and you can change your mind any time from the version button in the bottom-right corner<span class="if-home"> or the homepage</span>.</p>
+    <div class="rep-opts">
+      <label><input type="radio" name="reports" value="full"><span><b>System info and errors</b>Which version, operating system, browser and screen size you use, plus any errors.</span></label>
+      <label><input type="radio" name="reports" value="errors"><span><b>Errors only</b>Just what went wrong and where in the app, when something breaks.</span></label>
+      <label><input type="radio" name="reports" value="off"><span><b>Nothing</b>Nothing leaves this computer.</span></label>
+    </div>
+    <p class="rep-never">Never sent: your diagrams, notes, file names, or anything you type.</p>
+    <details id="errLogBox"><summary>Error log on this computer (<span id="errCount">0</span>)</summary>
+      <pre id="errLog"></pre>
+      <div class="row"><button id="errCopy">Copy</button><button id="errFile" hidden>Show log file</button><span class="grow"></span><button id="errClear">Clear</button></div>
+    </details>
+    <div class="row"><span class="grow"></span><button id="reportsLater">Ask me later</button><button id="reportsSave" class="primary" disabled>Save</button></div>
+  </div>
+</div>
 <div id="verWrap" class="menu-wrap">
   <button id="verBtn" aria-haspopup="true" aria-expanded="false" title="Version, updates and what's new"><span class="ver-dot"></span><span id="verLabel"></span></button>
   <div id="verMenu" class="menu" hidden>
@@ -611,6 +640,7 @@
       <button id="verCheck" hidden>Check for updates</button>
     </div>
     <div id="verStatus"></div>
+    <button id="verReports" class="ver-reports">Reports and error log…</button>
     <div class="menu-title">What's new</div>
     <div id="verLog" class="ver-log"></div>
   </div>
@@ -618,6 +648,11 @@
 <!-- What each version changed, newest first: release.py adds an entry, and the menu above shows them. -->
 <script id="changelog" type="application/json">
 [
+ {
+  "version": "2026.12.07.1338",
+  "summary": "Optional error reports and a proper error log, and a fix for a big gap between two main ideas.",
+  "notes": "Spider Diagram now asks once whether to send system info and errors, errors only, or nothing, so problems on other computers can be found and fixed. Your diagrams, notes and file names are never sent, and you can change your choice any time from the version button or the homepage (Reports and error log…), which also shows the errors kept on your computer. The app also keeps a log file next to its settings. Diagrams with exactly two main ideas no longer leave a big empty gap between them."
+ },
  {
   "version": "2026.12.07.1306",
   "summary": "Many more colours: light and dark shades, neutrals and a picker for any colour, for bubbles, links and note highlights.",
@@ -738,6 +773,7 @@
         <button id="homeTour" title="A step-by-step tutorial that teaches you everything the app can do"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg> Tutorial</button>
         <button id="homeExample" title="Open an example diagram that shows off the app's features"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg> Example diagram</button>
         <button id="homeFolders" title="Choose which folders are searched for diagrams"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg> Library folders…</button>
+        <button id="homeReports" title="Choose whether to send error reports, and see the error log"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg> Reports and error log…</button>
       </div>
     </div>
     <button id="homeTheme" class="icon" title="Switch between light and dark mode"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></button>
@@ -1214,6 +1250,37 @@
 }</script>
 <script>
 const $ = s => document.querySelector(s);
+/* ---------- error log ----------
+   Anything that goes wrong is caught here, first thing, so even errors while the page loads are kept:
+   in this browser (the last 50, readable from the version menu → Reports and error log), in the
+   launcher's log file, and, only if the person chose to, sent to the developer (see reports below).
+   Paths and web addresses are cut down to file names, so no user name or folder ends up in the log. */
+const ERR_STORE = 'spider-diagram:errors';
+const scrub = t => String(t ?? '')
+  .replace(/\b(?:file|https?|blob):\/\/[^\s)'"]*\/([^\/\s)'"?#]+)(?:[?#][^\s)'":]*)?/g, '$1')   // web addresses → file name
+  .replace(/(?:\b[A-Za-z]:)?(?:[\\/][^\\/\s:'"()]+)+[\\/]([^\\/\s:'"()]+)/g, '$1')            // folder paths → file name
+  .slice(0, 2000);
+const errSeen = new Map(), errHooks = [];   // errHooks: where else each new error goes (set up further down)
+function logError(err, where = '') {
+  try {
+    const message = scrub(err?.message ?? err), stack = scrub(err?.stack || '').split('\n').slice(0, 10).join('\n');
+    const key = message + '|' + stack.split('\n').slice(0, 3).join('|');
+    errSeen.set(key, (errSeen.get(key) || 0) + 1);
+    if (errSeen.get(key) > 1) return;   // each distinct error once per session: a loop mustn't flood anything
+    let version = 'loading'; try { version = APP_VERSION; } catch {}
+    const e = { at: new Date().toISOString(), version, where: scrub(where), message, stack };
+    let list = []; try { list = JSON.parse(localStorage.getItem(ERR_STORE)) || []; } catch {}
+    list.push(e);
+    try { localStorage.setItem(ERR_STORE, JSON.stringify(list.slice(-50))); } catch {}
+    for (const hook of errHooks) try { hook(e); } catch {}
+    console.error('[Spider Diagram]', where, err);
+  } catch {}
+}
+addEventListener('error', e => {
+  if (e.target && e.target !== window) return;   // a picture that failed to load isn't a bug
+  logError(e.error || e.message, e.filename ? `${scrub(e.filename)}:${e.lineno}:${e.colno}` : 'page');
+});
+addEventListener('unhandledrejection', e => logError(e.reason, 'promise'));
 let tut = null;   // the tutorial's current step, while it's running
 // In the tutorial, controls for a feature stay hidden until its own step, so they can't be hit by accident.
 const TUT_FEATURE = { link: 'Link two bubbles', notes: 'Write notes', fold: 'Fold branches away' };
@@ -2554,7 +2621,7 @@ function pullIn(top, ks) {
 // each group's bubbles. `solid`: groups are whole trees, each kept to its own patch (the box round all
 // of it), so two main ideas' bubbles never mingle.
 function gather(centre, groups, ns, joined, GAP = 30, solid = false) {
-  if (groups.length < 2 && !joined) return;
+  if (!groups.length || groups.length < 2 && !joined && !solid) return;   // (main ideas still pull in to the first one when there are only two)
   const ang = g => Math.atan2(g.k.y - centre.y, g.k.x - centre.x), dist = g => Math.hypot(g.k.x - centre.x, g.k.y - centre.y);
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), gc = geom[centre.id];
   for (let pass = 0; pass < 3; pass++) {
@@ -3584,7 +3651,10 @@ async function api(path, body = {}) {
   catch { appStopped(); throw new Error(stopped); }
   if (r.status === 403) { appStopped(); throw new Error(stopped); }   // a new copy of the app, which doesn't know this tab
   const j = await r.json().catch(() => ({ error: stopped }));
-  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  if (!r.ok || j.error) {
+    if (r.status >= 500) logError(j.error || r.statusText, 'launcher ' + path);
+    throw new Error(j.error || r.statusText);
+  }
   return j;
 }
 // Each tab keeps a connection open to the launcher, which stops a few seconds after the last one goes
@@ -4338,6 +4408,7 @@ function renameDiagram() {
 /* ---------- toolbar ---------- */
 let toastTimer;
 function toast(msg) {
+  if (/^(couldn't|could not|failed)/i.test(msg)) logError(msg, 'shown to the user');   // something visibly went wrong
   const t = $('#toast'); t.textContent = keys(msg); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
 }
@@ -5814,7 +5885,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.07.1306', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1338', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 let aboutApp = { version: APP_VERSION, updates: false, canInstall: false, installed: false };
 const INSTALL_STORE = 'spider-diagram:no-install-offer';
 async function loadAbout() {
@@ -5972,6 +6043,100 @@ on('#homeInstallBtn', 'click', async () => {
 });
 on('#homeInstallLater', 'click', () => { installLater = true; showInstallOffer(); });
 on('#homeInstallNo', 'click', () => { try { localStorage.setItem(INSTALL_STORE, '1'); } catch {} showInstallOffer(); });
+
+/* ---------- reports (opt-in) ----------
+   Nothing is sent unless the person chooses to, in a pop-up shown once (not during the first-run
+   tutorial) or later from the version menu or the homepage:
+     full   - once per version: app version, operating system, browser, screen and window size, language;
+              and every new error (as in the error log above: message, where, a short stack)
+     errors - only the errors
+     off    - nothing
+   Reports go to a small Cloudflare Worker (telemetry/ in the repo). Each browser gets a random id, so
+   reports from one computer can be told apart; there's nothing in it about the person. */
+const REPORT_URL = 'https://spider-diagram-reports.wmbanner.workers.dev/report';
+const REPORT_STORE = 'spider-diagram:reports', REPORT_ID_STORE = 'spider-diagram:report-id', SYSTEM_SENT_STORE = 'spider-diagram:system-sent';
+const reportChoice = () => { try { return localStorage.getItem(REPORT_STORE); } catch { return null; } };
+function reportId() {
+  try {
+    let id = localStorage.getItem(REPORT_ID_STORE);
+    if (!id) localStorage.setItem(REPORT_ID_STORE, id = crypto.randomUUID?.() || String(Math.random()).slice(2));
+    return id;
+  } catch { return 'unknown'; }
+}
+// Development copies don't send anything (they'd fill the reports with the developer's own tinkering).
+const reportsLive = () => APP_VERSION !== 'dev' && !!REPORT_URL;
+function sendReport(items) {
+  if (!reportsLive() || !items.length) return;
+  // text/plain keeps it a "simple" request: no extra round trip to ask permission first.
+  fetch(REPORT_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ install: reportId(), version: APP_VERSION, items }) }).catch(() => {});
+}
+function systemInfo() {
+  const ua = navigator.userAgent, brand = navigator.userAgentData?.brands?.filter(b => !/not.?a.?brand/i.test(b.brand)).map(b => `${b.brand} ${b.version}`).join(', ');
+  return {
+    os: aboutApp.system || navigator.userAgentData?.platform || navigator.platform, ua, browser: brand || null,
+    screen: `${screen.width}×${screen.height} @${devicePixelRatio}x`, window: `${innerWidth}×${innerHeight}`,
+    language: navigator.language, launcher: !!HOST, installed: !!aboutApp.installed, theme: appTheme,
+    touch: navigator.maxTouchPoints > 0, cores: navigator.hardwareConcurrency || null, memory: navigator.deviceMemory || null,
+  };
+}
+let reportQueue = [], reportTimer = null;
+errHooks.push(e => {
+  if (HOST) fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Spider-Token': HOST.token }, body: JSON.stringify({ entries: [e] }) }).catch(() => {});
+  if (reportChoice() === 'full' || reportChoice() === 'errors') {
+    reportQueue.push({ kind: 'error', data: { where: e.where, message: e.message, stack: e.stack } });
+    clearTimeout(reportTimer); reportTimer = setTimeout(() => { sendReport(reportQueue.splice(0)); }, 3000);   // a burst goes as one report
+  }
+  if (!$('#reportsDlg').hidden) showErrorLog();
+});
+function sendSystemOnce() {
+  if (reportChoice() !== 'full' || !reportsLive()) return;
+  let sent = null; try { sent = localStorage.getItem(SYSTEM_SENT_STORE); } catch {}
+  if (sent === APP_VERSION) return;
+  sendReport([{ kind: 'system', data: systemInfo() }]);
+  try { localStorage.setItem(SYSTEM_SENT_STORE, APP_VERSION); } catch {}
+}
+function errorList() { try { return JSON.parse(localStorage.getItem(ERR_STORE)) || []; } catch { return []; } }
+const errorText = () => errorList().map(e => `${e.at}  ${e.version}  ${e.where}\n${e.message}${e.stack ? '\n  ' + e.stack.replace(/\n/g, '\n  ') : ''}`).join('\n\n');
+function showErrorLog() {
+  const list = errorList();
+  $('#errCount').textContent = list.length;
+  $('#errLog').textContent = list.length ? errorText() : 'No errors so far.';
+}
+function openReports(first = false) {
+  $('#reportsTitle').textContent = first ? 'Help make Spider Diagram better?' : 'Reports and error log';
+  $('#reportsLater').textContent = first ? 'Ask me later' : 'Cancel';
+  $('#reportsDlg .if-home').hidden = !HOST;
+  $('#errFile').hidden = !HOST;
+  $('#errLogBox').hidden = first;
+  for (const r of document.querySelectorAll('[name="reports"]')) r.checked = r.value === reportChoice();
+  $('#reportsSave').disabled = !document.querySelector('[name="reports"]:checked');
+  showErrorLog();
+  $('#reportsDlg').hidden = false;
+}
+const closeReports = () => { $('#reportsDlg').hidden = true; };
+$('#reportsDlg').addEventListener('change', e => { if (e.target.name === 'reports') $('#reportsSave').disabled = false; });
+on('#reportsSave', 'click', () => {
+  const v = document.querySelector('[name="reports"]:checked')?.value;
+  if (!v) return;
+  try { localStorage.setItem(REPORT_STORE, v); } catch {}
+  closeReports();
+  toast(v === 'off' ? 'Nothing will be sent' : v === 'errors' ? 'Thanks! Errors will be sent' : 'Thanks! System info and errors will be sent');
+  sendSystemOnce();
+});
+on('#reportsLater', 'click', closeReports);
+$('#reportsDlg').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeReports(); } });
+on('#verReports', 'click', () => { closeMenu(); openReports(); });
+on('#homeReports', 'click', () => openReports());
+on('#errCopy', 'click', async () => { try { await navigator.clipboard.writeText(errorText() || 'No errors'); toast('Error log copied'); } catch { toast('Select the log and copy it'); } });
+on('#errClear', 'click', () => { try { localStorage.removeItem(ERR_STORE); } catch {} showErrorLog(); });
+on('#errFile', 'click', () => api('/api/log/show').catch(err => toast("Couldn't show the log file: " + err.message)));
+// Ask once, a little after the app opens, but never on the very first run (that's the tutorial's) or
+// in the middle of the tutorial.
+function maybeAskReports() {
+  if (reportChoice() == null && !tut && !firstRun && reportsLive()) setTimeout(() => { if (!tut && reportChoice() == null && $('#leaveDlg').hidden) openReports(true); }, 2500);
+  else sendSystemOnce();
+}
 
 /* ---------- tutorial ---------- */
 // A step-by-step lesson on a practice diagram. Each step asks you to do one thing, lights up the controls
@@ -6489,7 +6654,7 @@ on('#tutShow', 'click', async e => {
   const i = tut.i, b = $('#tutShow');
   tut.demo = true; b.disabled = true;
   if (editing) finishEdit();
-  try { await tut.step.demo(i); } catch (err) { if (err !== 'stop') console.error(err); }
+  try { await tut.step.demo(i); } catch (err) { if (err !== 'stop') logError(err, 'tutorial demo'); }
   await tutWait(700);
   $('#tutHand').hidden = true;
   if (tut?.i === i) { tut.demo = false; b.disabled = false; }
@@ -6520,6 +6685,7 @@ if (firstRun && !launchedWithFile) startTutorial();
 else if (resumeTut != null && !launchedWithFile && TUT_STEPS[+resumeTut]) showTutStep(+resumeTut);   // carry on where you left off
 else if (HOST && !launchedWithFile && !dirty) { leaveDiagram(); showHome(); }   // begin on the homepage, unless there's unsaved work to carry on with
 loadAbout();
+setTimeout(maybeAskReports, 1500);   // after loadAbout has had a moment to say which system this is
 </script>
 </body>
 </html>
