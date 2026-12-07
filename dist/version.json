@@ -1,10 +1,10 @@
 {
- "version": "2026.12.07.1456",
- "base": "2026.12.07.1444",
- "summary": "System reports are sent again when something changes, like installing the app.",
+ "version": "2026.12.07.1536",
+ "base": "2026.12.07.1536",
+ "summary": "Touch controls for phones, tablets and touchscreens.",
  "sha256": {
-  "spider-diagram-linux": "53dc74803cdef834363271d3432e3dc608d2e4c3776a0925fbe5036588a95fd0",
-  "spider-diagram-windows.cmd": "130bdc548aa30ccdc0f9636db91c9c3ac3b9cbfa4ca7d90dd04e2774c96c91d6",
-  "spider-diagram-chromeos.html": "b2a6b3b5f37327db3edbea267a2b79f4caad14ececb66a787c956f512bc6d3c5"
+  "spider-diagram-linux": "01039794be46512bab84dae39b210b01b5e031c25744395b98da6aa0ff18b035",
+  "spider-diagram-windows.cmd": "9d6dc734f7dca2e7461dae18772ef5144cd6f77cb8a3e5c68ae204ec689ef984",
+  "spider-diagram-chromeos.html": "f2daecd70c010a31065cb3ad3d8da7e481b8f881f061e07a959bdacd1104aa4b"
  }
 }
