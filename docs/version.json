@@ -1,10 +1,10 @@
 {
- "version": "2026.12.07.1553",
+ "version": "2026.12.07.1557",
  "base": "2026.12.07.1544",
- "summary": "Fixed: on phones and tablets the version menu (and its changelog) didn't open.",
+ "summary": "Touch mode: the home page's New diagram card is the same size as everywhere else.",
  "sha256": {
-  "spider-diagram-linux": "5073a5f261d7a4fa365cdef36f1dc39eeeaca495fcac7899258e77485a36e641",
-  "spider-diagram-windows.cmd": "6f1ddf75dce35b3856dd4badebf452e057c5bd196127f5f535878c80306719c5",
-  "spider-diagram-chromeos.html": "98977861f8cab8823509e423c38d51c77e170779834de313c0af24b3215b6fb2"
+  "spider-diagram-linux": "f508ef9d8402787071a76eb3e08e6663e958220e1eb05546eb52721cb5f93c58",
+  "spider-diagram-windows.cmd": "39203e99cf9a3d646b69b905afd05e772ee5aa5f1b4007d4e503ed530d903b9c",
+  "spider-diagram-chromeos.html": "dc6f30d509ab21ccdc06a8738fb2b878428e608f85ba6710bf8a790755fdfe1f"
  }
 }

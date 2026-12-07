@@ -422,10 +422,9 @@
   body.touch .home-bar button.icon { min-width: 40px; }
   body.touch #homeNew, body.touch #homeTour { display: none; }   /* (the grid starts with New diagram; the tutorial is for a mouse) */
   body.touch .home-tools { padding: 10px 12px 0; }
-  body.touch .home-grid { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  body.touch .home-grid { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); gap: 12px; }
   body.touch .card:hover { transform: none; }
   body.touch .card .reveal { opacity: 1; }
-  body.touch .card.new { min-height: 150px; }
   @media (max-width: 700px) {
     body.touch #notes { position: fixed; inset: 0; width: auto; max-width: none; min-width: 0; z-index: 40; }
     body.touch #notesResize { display: none; }
@@ -761,6 +760,11 @@
 <!-- What each version changed, newest first: release.py adds an entry, and the menu above shows them. -->
 <script id="changelog" type="application/json">
 [
+ {
+  "version": "2026.12.07.1557",
+  "summary": "Touch mode: the home page's New diagram card is the same size as everywhere else.",
+  "notes": "On phones and tablets the home page cards now use the normal sizes, so New diagram is a big full-width card on a phone."
+ },
  {
   "version": "2026.12.07.1553",
   "summary": "Fixed: on phones and tablets the version menu (and its changelog) didn't open.",
@@ -6169,7 +6173,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.07.1553', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1557', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 // APP_WEB: this is the web app (build.py's docs/, on GitHub Pages). APP_WEB_URL: where it lives, for the plain HTML copy to point to.
 const APP_WEB = false, APP_WEB_URL = 'https://wmbanner.github.io/spider-diagram/';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;   // installed, in its own window
