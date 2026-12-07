@@ -392,6 +392,7 @@
     overflow-y: auto; transform: none !important; z-index: 60; border-radius: 16px 16px 0 0;
     padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0, 0, 0, .25);
   }
+  body.touch #verMenu { bottom: 0; width: auto; max-height: 72vh; }   /* (its own placement, above the button, would put it off the top of the screen) */
   body.touch .menu.list > button { padding: 12px 12px; font-size: 15px; }
   body.touch .menu.list .kb { display: none; }
   body.touch .menu button:not(.swatch), body.touch .menu select { min-height: 38px; font-size: 14px; }
