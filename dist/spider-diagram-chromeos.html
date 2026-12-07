@@ -650,6 +650,11 @@
 <script id="changelog" type="application/json">
 [
  {
+  "version": "2026.12.07.1456",
+  "summary": "System reports are sent again when something changes, like installing the app.",
+  "notes": "If you send system info, it's now sent again when something about your setup changes (for example installing Spider Diagram or updating your operating system), not only with a new version."
+ },
+ {
   "version": "2026.12.07.1444",
   "summary": "Spider Diagram can now be installed on a Mac.",
   "notes": "On a Mac, the homepage now offers to install Spider Diagram: it goes in Applications and Launchpad with its own icon, opens without a Terminal window, and .spider files open with it when double-clicked."
@@ -5906,7 +5911,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.07.1444', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1456', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 let aboutApp = { version: APP_VERSION, updates: false, canInstall: false, installed: false };
 const INSTALL_STORE = 'spider-diagram:no-install-offer';
 async function loadAbout() {
@@ -6058,7 +6063,7 @@ function showInstallOffer() {
 on('#homeInstallBtn', 'click', async () => {
   try {
     await api('/api/install');
-    aboutApp.installed = true; showInstallOffer();
+    aboutApp.installed = true; showInstallOffer(); sendSystemOnce();
     toast('Installed! Next time, open Spider Diagram from ' + ({ Windows: 'the Start menu', Darwin: 'Launchpad or Applications' }[aboutApp.system] || 'your apps menu'));
   } catch (err) { toast("Couldn't install: " + err.message); }
 });
@@ -6113,12 +6118,14 @@ errHooks.push(e => {
   }
   if (!$('#reportsDlg').hidden) showErrorLog();
 });
+// Sent again when any of these change (a new version, installing, a system update), not every time it opens.
+const systemKey = () => JSON.stringify([aboutApp.version, !!HOST, !!aboutApp.installed, aboutApp.osVersion || null, aboutApp.memory || null]);
 function sendSystemOnce() {
   if (reportChoice() !== 'full' || !reportsLive()) return;
   let sent = null; try { sent = localStorage.getItem(SYSTEM_SENT_STORE); } catch {}
-  if (sent === aboutApp.version) return;
+  if (sent === systemKey()) return;
   sendReport([{ kind: 'system', data: systemInfo() }]);
-  try { localStorage.setItem(SYSTEM_SENT_STORE, aboutApp.version); } catch {}
+  try { localStorage.setItem(SYSTEM_SENT_STORE, systemKey()); } catch {}
 }
 function errorList() { try { return JSON.parse(localStorage.getItem(ERR_STORE)) || []; } catch { return []; } }
 const errorText = () => errorList().map(e => `${e.at}  ${e.version}  ${e.where}\n${e.message}${e.stack ? '\n  ' + e.stack.replace(/\n/g, '\n  ') : ''}`).join('\n\n');

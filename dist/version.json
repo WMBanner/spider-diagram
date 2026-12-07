@@ -1,10 +1,10 @@
 {
- "version": "2026.12.07.1444",
+ "version": "2026.12.07.1456",
  "base": "2026.12.07.1444",
- "summary": "Spider Diagram can now be installed on a Mac.",
+ "summary": "System reports are sent again when something changes, like installing the app.",
  "sha256": {
-  "spider-diagram-linux": "170668c59764e428c697981a08e7e1d2516a825d3193d52deef0bdef1d814826",
-  "spider-diagram-windows.cmd": "81a9dd64362460a3ca62d3e9fac7b158dd00ab974eb2877e21775ef56065756c",
-  "spider-diagram-chromeos.html": "f01538a9207a63998b33249d90c84e22fb692304c6a425c10d61ab9c236203bf"
+  "spider-diagram-linux": "53dc74803cdef834363271d3432e3dc608d2e4c3776a0925fbe5036588a95fd0",
+  "spider-diagram-windows.cmd": "130bdc548aa30ccdc0f9636db91c9c3ac3b9cbfa4ca7d90dd04e2774c96c91d6",
+  "spider-diagram-chromeos.html": "b2a6b3b5f37327db3edbea267a2b79f4caad14ececb66a787c956f512bc6d3c5"
  }
 }
