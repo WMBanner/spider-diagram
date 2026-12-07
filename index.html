@@ -6058,7 +6058,7 @@ function showInstallOffer() {
 on('#homeInstallBtn', 'click', async () => {
   try {
     await api('/api/install');
-    aboutApp.installed = true; showInstallOffer();
+    aboutApp.installed = true; showInstallOffer(); sendSystemOnce();
     toast('Installed! Next time, open Spider Diagram from ' + ({ Windows: 'the Start menu', Darwin: 'Launchpad or Applications' }[aboutApp.system] || 'your apps menu'));
   } catch (err) { toast("Couldn't install: " + err.message); }
 });
@@ -6113,12 +6113,14 @@ errHooks.push(e => {
   }
   if (!$('#reportsDlg').hidden) showErrorLog();
 });
+// Sent again when any of these change (a new version, installing, a system update), not every time it opens.
+const systemKey = () => JSON.stringify([aboutApp.version, !!HOST, !!aboutApp.installed, aboutApp.osVersion || null, aboutApp.memory || null]);
 function sendSystemOnce() {
   if (reportChoice() !== 'full' || !reportsLive()) return;
   let sent = null; try { sent = localStorage.getItem(SYSTEM_SENT_STORE); } catch {}
-  if (sent === aboutApp.version) return;
+  if (sent === systemKey()) return;
   sendReport([{ kind: 'system', data: systemInfo() }]);
-  try { localStorage.setItem(SYSTEM_SENT_STORE, aboutApp.version); } catch {}
+  try { localStorage.setItem(SYSTEM_SENT_STORE, systemKey()); } catch {}
 }
 function errorList() { try { return JSON.parse(localStorage.getItem(ERR_STORE)) || []; } catch { return []; } }
 const errorText = () => errorList().map(e => `${e.at}  ${e.version}  ${e.where}\n${e.message}${e.stack ? '\n  ' + e.stack.replace(/\n/g, '\n  ') : ''}`).join('\n\n');
