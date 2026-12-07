@@ -78,8 +78,19 @@
   #editMenu { width: 280px; }
   .row.tools .menu-wrap { position: relative; }
   #colorDot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); background: var(--muted); }
-  #swatches { display: grid; grid-template-columns: repeat(6, 26px); gap: 8px; justify-content: start; padding: 2px; border: 0; }
-  .swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
+  #swatches, .swatch-row { display: grid; grid-template-columns: repeat(10, 22px); gap: 5px; justify-content: start; padding: 2px; border: 0; }
+  #swatches .swatch:nth-child(n+31) { margin-top: 6px; }   /* the neutrals, a little apart from the rainbow */
+  #colorMenu { width: auto; padding: 10px; }
+  .swatch-sec { margin-top: 8px; }
+  .swatch-title { font-size: 11.5px; color: var(--muted); margin: 0 0 4px 2px; }
+  .swatch-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .swatch-foot .swatch.main { width: 64px; }
+  .custom-colour { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; padding: 3px 8px 3px 4px; border: 1px solid var(--line); border-radius: 13px; }
+  .custom-colour:hover { background: var(--hover); }
+  .custom-colour input { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .custom-colour input::-webkit-color-swatch-wrapper { padding: 0; }
+  .custom-colour input::-webkit-color-swatch, .custom-colour input::-moz-color-swatch { border: 0; border-radius: 50%; opacity: 0; }
+  .swatch { width: 22px; height: 22px; flex: none; padding: 0; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
   .swatch.on { box-shadow: 0 0 0 2px var(--ink); }
   .swatch.main { grid-column: span 2; width: auto; border-radius: 11px; color: #fff; font-size: 11.5px; font-weight: 600; }
   label.check { display: flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; white-space: nowrap; }
@@ -248,7 +259,10 @@
   .nt-group.nt-end::before { display: none; }
   .nt-menu { width: 210px; }
   .nt-swatch { width: 16px; height: 16px; border-radius: 4px; background: #ffe066; margin-right: 8px; border: 1px solid rgba(0, 0, 0, .15); }
-  .nt-swatch[data-c="green"] { background: #b9f0a8; } .nt-swatch[data-c="blue"] { background: #aed8ff; } .nt-swatch[data-c="pink"] { background: #ffbddc; }
+  #nMarkMenu { width: auto; }
+  .mark-grid { display: grid; grid-template-columns: repeat(10, 20px); gap: 5px; padding: 6px 8px 4px; }
+  .mark-grid .swatch { width: 20px; height: 20px; border-radius: 5px; }
+  .mark-any { margin: 6px 8px 2px; align-self: flex-start; }
   ::highlight(note-wl) { color: var(--accent); }
   ::highlight(note-missing) { color: var(--muted); text-decoration: underline dashed; }
   ::highlight(note-tag) { color: var(--accent); background-color: var(--on-bg); }
@@ -513,6 +527,9 @@
         <button id="bColorMenu" aria-haspopup="true" aria-expanded="false" title="Colour of the selected branch or link"><span id="colorDot"></span> <svg class="ic chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
         <div id="colorMenu" class="menu left narrow" hidden>
           <div id="swatches" title="Colour of the selected branch"></div>
+          <div id="swatchUsedSec" class="swatch-sec" hidden><div class="swatch-title">In this diagram</div><div id="swatchUsed" class="swatch-row"></div></div>
+          <div class="swatch-foot"><span id="swatchMain"></span><span class="spacer"></span>
+            <label class="custom-colour" title="Pick any colour"><input type="color" id="customColor"> Any colour…</label></div>
         </div>
       </div>
       <div class="menu-wrap">
@@ -601,6 +618,11 @@
 <!-- What each version changed, newest first: release.py adds an entry, and the menu above shows them. -->
 <script id="changelog" type="application/json">
 [
+ {
+  "version": "2026.12.07.1306",
+  "summary": "Many more colours: light and dark shades, neutrals and a picker for any colour, for bubbles, links and note highlights.",
+  "notes": "The colour menu now has light, normal and dark shades of every rainbow colour, a row of neutrals, the colours already used in your diagram, and Any colour… for an exact colour. Note highlights have 30 shades plus Any colour…, and Word exports keep the exact highlight colour."
+ },
  {
   "version": "2026.11.16.1838",
   "summary": "A friendlier tutorial: one clear thing to do at each step, a Show me button, and a practice diagram made for each feature.",
@@ -766,9 +788,8 @@
           <button id="nMarkBtn" aria-haspopup="true" aria-expanded="false" title="Highlight (Ctrl+Shift+H, or type ==text==)"><svg class="ic" aria-hidden="true"><use href="#i-highlight"/></svg></button>
           <div id="nMarkMenu" class="menu list left nt-menu" hidden>
             <button data-mark="yellow"><span class="nt-swatch"></span>Yellow<span class="kb">Ctrl+Shift+H</span></button>
-            <button data-mark="green"><span class="nt-swatch" data-c="green"></span>Green</button>
-            <button data-mark="blue"><span class="nt-swatch" data-c="blue"></span>Blue</button>
-            <button data-mark="pink"><span class="nt-swatch" data-c="pink"></span>Pink</button>
+            <div id="nMarkGrid" class="mark-grid"></div>
+            <label class="custom-colour mark-any" title="Highlight in any colour"><input type="color" id="nMarkAny" value="#ffe066"> Any colour…</label>
             <hr>
             <button data-mark="none">Remove highlight</button>
           </div>
@@ -3885,7 +3906,7 @@ function outlineHTML() {
   const close = to => { while (open > to) { html += '</li></ul>'; open--; } };
   for (const b of outlineBlocks()) {
     // (highlights get their colour written in, since Google Docs and Word don't know our colour names)
-    const notes = b.node?.notes ? sanitizeNotes(b.node.notes).replace(/<mark(?: data-c="(\w+)")?>/g, (_, c) => `<mark style="background-color:${{ green: '#b9f0a8', blue: '#aed8ff', pink: '#ffbddc' }[c] || '#ffe066'}">`) : '';
+    const notes = b.node?.notes ? sanitizeNotes(b.node.notes).replace(/<mark(?: data-c="([#\w]+)")?[^>]*>/g, (_, c) => `<mark style="background-color:${markHex(c)}">`) : '';
     const links = b.links.length ? `<p><i>Linked to:</i> ${esc(b.links.join(', '))}</p>` : '';
     if (b.type !== 'li') {
       const tag = { title: 'h1', h: 'h2', h2: 'h3' }[b.type];
@@ -3997,7 +4018,7 @@ async function docxBlob(withPicture) {
     if (f.i) x += '<w:i/>';
     if (f.s) x += '<w:strike/>';
     if (f.link) x += '<w:color w:val="0563C1"/>';
-    if (f.mark) x += `<w:highlight w:val="${{ green: 'green', blue: 'cyan', pink: 'magenta' }[f.mark] || 'yellow'}"/>`;
+    if (f.mark) x += `<w:shd w:val="clear" w:color="auto" w:fill="${markHex(f.mark).slice(1).toUpperCase()}"/>`;
     if (f.u || f.link) x += '<w:u w:val="single"/>';
     if (f.sub || f.sup) x += `<w:vertAlign w:val="${f.sub ? 'subscript' : 'superscript'}"/>`;
     return x ? `<w:rPr>${x}</w:rPr>` : '';
@@ -4320,11 +4341,26 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = keys(msg); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
 }
-const swatchColors = [ROOT_FILL, ...PALETTE];
-$('#swatches').innerHTML = swatchColors.map(c => c === ROOT_FILL
-  ? `<button class="swatch main" data-c="${c}" style="background:${c}" title="The main idea's colour: the bubble starts its own rainbow">Main</button>`
-  : `<button class="swatch" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('');
-$('#swatches').addEventListener('click', e => { const c = e.target.dataset.c; if (c) setColor(c); });
+// The colour menu: the rainbow in lighter, normal and darker shades, some neutrals, the colours already
+// used in this diagram, and a picker for any colour at all.
+const hexMix = (c, t, to) => '#' + rgb(c).map((v, i) => Math.round(v + (rgb(to)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+const SHADES = [PALETTE.map(c => hexMix(c, .38, '#ffffff')), PALETTE, PALETTE.map(c => hexMix(c, .38, '#000000'))];
+const NEUTRALS = ['#adb5bd', '#868e96', '#495057', '#8d6e4f', '#5d4037', '#3d5a80', '#1b4965', '#6b705c', '#b08968', '#9d0208'];
+const NAMES = ['red', 'orange', 'amber', 'lime', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink'];
+const swatch = (c, title) => `<button class="swatch" data-c="${c}" style="background:${c}" title="${title}"></button>`;
+$('#swatches').innerHTML =
+  SHADES.map((row, r) => row.map((c, i) => swatch(c, ['Light ', '', 'Dark '][r] + NAMES[i])).join('')).join('')
+  + NEUTRALS.map(c => swatch(c, c)).join('');
+$('#swatchMain').innerHTML = `<button class="swatch main" data-c="${ROOT_FILL}" style="background:${ROOT_FILL}" title="The main idea's colour: the bubble starts its own rainbow">Main</button>`;
+// Colours used in this diagram that aren't in the grid above (picked with the picker), to reuse them.
+function showUsedColours() {
+  const known = new Set([ROOT_FILL, ...SHADES.flat(), ...NEUTRALS]);
+  const used = [...new Set([...all().map(n => n.color), ...Object.values(doc.links).map(l => l.color)])].filter(c => c && !known.has(c)).slice(0, 10);
+  $('#swatchUsed').innerHTML = used.map(c => swatch(c, c)).join('');
+  $('#swatchUsedSec').hidden = !used.length;
+}
+for (const el of ['#swatches', '#swatchMain', '#swatchUsed']) $(el).addEventListener('click', e => { const c = e.target.dataset.c; if (c) setColor(c); });
+$('#customColor').addEventListener('change', e => { setColor(e.target.value); closeMenu(); });
 function syncToolbar() {
   const s = sel != null ? N(sel) : null, L = s && (geom[s.id] || measure(s));
   $('#bDelete').disabled = selLink == null && (!s || (isMain(s) && mains().length === 1));
@@ -4334,8 +4370,10 @@ function syncToolbar() {
   $('#bCollapse').textContent = s?.collapsed ? 'Expand' : 'Collapse';
   $('#bUndo').disabled = !undoStack.length;
   $('#bRedo').disabled = !redoStack.length;
-  for (const b of document.querySelectorAll('.swatch')) b.classList.toggle('on', !!s && b.dataset.c === s.color);
-  const lk = selLink != null && doc.links[selLink];
+  const lk = selLink != null && doc.links[selLink], cur = s ? s.color : lk?.color;
+  showUsedColours();
+  for (const b of document.querySelectorAll('.swatch')) b.classList.toggle('on', !!cur && b.dataset.c === cur);
+  if (cur && /^#[0-9a-f]{6}$/i.test(cur)) $('#customColor').value = cur;
   $('#colorDot').style.background = s ? THEMES[appTheme].c(s.color) : lk?.color ? THEMES[appTheme].c(lk.color) : '';
   $('#bColorMenu').disabled = !s && !lk;
   $('#bStyleMenu').disabled = $('#bPicMenu').disabled = !s;
@@ -4384,7 +4422,7 @@ on('#bRedo', 'click', redo);
 on('#bExportMenu', 'click', e => toggleMenu(e.currentTarget));
 for (const id of ['#bFileMenu', '#bEditMenu', '#bAddMenu', '#bStyleMenu', '#bColorMenu', '#bPicMenu', '#homeOpenMenu', '#homeMore']) on(id, 'click', e => toggleMenu(e.currentTarget));
 // Picking something from a short menu (File, Add, a colour, a picture action) closes it, like any app's menus.
-document.addEventListener('click', e => { if (e.target.closest('.menu.list > button, #swatches .swatch, #iAdd, #iRemove, #fReset')) closeMenu(); });
+document.addEventListener('click', e => { if (e.target.closest('.menu.list > button, #colorMenu .swatch, #iAdd, #iRemove, #fReset')) closeMenu(); });
 on('#bLineMenu', 'click', e => { toggleMenu(e.currentTarget); syncLineMenu(); });
 on('#bLink', 'click', () => startLink());
 on('#lineBranch', 'click', lineToBranch);
@@ -4439,7 +4477,17 @@ new ResizeObserver(() => pendingFit ? fit() : applyView()).observe(svg);
 const notesPanel = $('#notes'), notesEl = $('#notesBody');
 let notesFor = null, notesTimer = null, notesCommitted = false, notesRange = null;
 const notesOpen = () => !notesPanel.hidden;
-const MARK_COLOURS = ['green', 'blue', 'pink'];   // highlight colours besides plain (yellow) <mark>
+// Highlight colours: plain <mark> is yellow; others carry data-c, an old name or any #rrggbb.
+const MARK_NAMED = { yellow: '#ffe066', green: '#b9f0a8', blue: '#aed8ff', pink: '#ffbddc' };
+const markHex = c => MARK_NAMED[c] || (/^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : MARK_NAMED.yellow);
+const MARK_HUES = ['#fcc419', '#ff922b', '#fa5252', '#f06595', '#cc5de8', '#845ef7', '#339af0', '#22b8cf', '#51cf66', '#94d82d'];
+const MARK_GRID = [.78, .6, .38].map(t => MARK_HUES.map(c => hexMix(c, t, '#ffffff')));
+function paintMark(m, colour) {
+  const hex = markHex(colour);
+  if (!colour || hex === MARK_NAMED.yellow) { m.removeAttribute('data-c'); m.removeAttribute('style'); return; }
+  m.setAttribute('data-c', MARK_NAMED[colour] ? colour : hex);
+  m.style.backgroundColor = hex; m.style.color = inkOn(hex);
+}
 const NOTE_TAGS = {   // tag -> true (keep), a replacement tag, or 0 (unwrap: keep the contents only)
   P: 1, BR: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, DEL: 1, SUB: 1, SUP: 1, MARK: 1, CODE: 1, PRE: 1,
   H1: 'h2', H2: 1, H3: 1, H4: 'h3', H5: 'h3', H6: 'h3', UL: 1, OL: 1, LI: 1, BLOCKQUOTE: 1, A: 1, IMG: 1, HR: 1,
@@ -4463,7 +4511,7 @@ function sanitizeNotes(html) {
       const el = document.createElement(typeof rule === 'string' ? rule : tag.toLowerCase());
       if (tag === 'A') { el.setAttribute('href', node.getAttribute('href').trim()); el.setAttribute('rel', 'noopener noreferrer'); }
       if (tag === 'IMG') el.setAttribute('src', node.getAttribute('src'));
-      if (tag === 'MARK' && MARK_COLOURS.includes(node.getAttribute('data-c'))) el.setAttribute('data-c', node.getAttribute('data-c'));
+      if (tag === 'MARK' && node.getAttribute('data-c')) paintMark(el, node.getAttribute('data-c'));
       if (tag === 'TD' || tag === 'TH') for (const a of ['colspan', 'rowspan']) {
         const v = parseInt(node.getAttribute(a), 10);
         if (v > 1 && v < 100) el.setAttribute(a, v);
@@ -4634,11 +4682,11 @@ function markNotes(colour) {
         if (!bit.textContent) continue;
         const copy = m.cloneNode(false); copy.append(bit); m[place](copy);
       }
-      if (colour) colour === 'yellow' ? m.removeAttribute('data-c') : m.setAttribute('data-c', colour);
+      if (colour) paintMark(m, colour);
       else m.replaceWith(...m.childNodes);
     } else if (colour) {
       m = document.createElement('mark');
-      if (colour !== 'yellow') m.setAttribute('data-c', colour);
+      paintMark(m, colour);
       t.replaceWith(m); m.append(t);
     }
   }
@@ -4912,7 +4960,10 @@ on('#nTableBtn', 'click', () => {   // the row and column items only make sense 
   const n = notesRange && notesEl.contains(notesRange.startContainer) ? notesRange.startContainer : null, inTable = !!(n?.nodeType === Node.TEXT_NODE ? n.parentNode : n)?.closest?.('td, th');
   for (const b of document.querySelectorAll('[data-table]')) b.disabled = !inTable;
 });
-for (const b of document.querySelectorAll('[data-mark]')) b.addEventListener('click', () => markNotes(b.dataset.mark === 'none' ? null : b.dataset.mark));
+$('#nMarkGrid').innerHTML = MARK_GRID.flat().map(c => `<button class="swatch" data-mark="${c}" style="background:${c}" title="Highlight"></button>`).join('');
+for (const b of document.querySelectorAll('[data-mark]')) b.addEventListener('click', () => { markNotes(b.dataset.mark === 'none' ? null : b.dataset.mark); closeMenu(); });
+for (const el of [$('#nMarkGrid'), $('#nMarkAny').parentElement]) el.addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });   // keep the text selected
+$('#nMarkAny').addEventListener('change', e => { markNotes(e.target.value); closeMenu(); });
 for (const b of document.querySelectorAll('[data-table]')) b.addEventListener('click', () => tableAction(b.dataset.table));
 // Clicking the toolbar doesn't take the cursor out of the notes, so formatting goes where you're typing.
 for (const b of document.querySelectorAll('.notes-tools button')) b.addEventListener('mousedown', e => e.preventDefault());
@@ -5763,7 +5814,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.11.16.1838', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1306', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 let aboutApp = { version: APP_VERSION, updates: false, canInstall: false, installed: false };
 const INSTALL_STORE = 'spider-diagram:no-install-offer';
 async function loadAbout() {
@@ -6224,10 +6275,10 @@ const TUT_STEPS = [
       <p class="tip">The Diagram menu also changes how wide bubbles get and whether lines are curved or straight.</p>`,
     demo: async () => { await tutShowButton('#bTidy'); await tutHand($('#bTidy')); $('#bTidy').click(); },
     done: t => t.seen.has('tidy') || t.seen.has('menu:diagramMenu') },
-  { title: 'Colours', part: 2, scene: () => tutScene('Volcanoes', VOLCANO), target: '#swatches',
+  { title: 'Colours', part: 2, scene: () => tutScene('Volcanoes', VOLCANO), target: '#bColorMenu, #colorMenu',
     act: () => `Select a branch, open the colour menu (the coloured dot at the top) and pick a colour.`,
     text: () => `<p class="tip">The whole branch changes with it. Give a bubble the ${ui('Main')} colour and its own branches start a new rainbow, handy for grouping.</p>`,
-    demo: async i => { await tutSelect(byText('Effects') ?? pickOther()[0].id); tutAlive(i); await tutDo('#swatches [data-c]:nth-child(6)'); },
+    demo: async i => { await tutSelect(byText('Effects') ?? pickOther()[0].id); tutAlive(i); await tutDo(`#swatches [data-c="${PALETTE[6]}"]`); },
     done: t => t.seen.has('color') },
   { title: 'Formatting', part: 2, scene: () => tutScene('Volcanoes', VOLCANO), point: () => sel == null ? byText('Effects') : null, target: '#fBold, #fItalic, #fSmaller, #fBigger, #fShape, #fFill', allow: '#fReset',
     act: () => `Select a bubble and try ${ui('B')} bold, ${ui('I')} italic, ${ui('A+')} bigger text, or a new shape from ${ui('Style')}.`,
@@ -6259,7 +6310,7 @@ const TUT_STEPS = [
     text: () => `<p class="tip">${ui('Apply to whole branch')} gives every line in that branch the same look.</p>`,
     demo: async i => { await tutSelect(pickOther().filter(n => !kids(n.id).length)[0].id); tutAlive(i); await tutDo('#lineMenu [data-prop="style"] [data-v="dashed"]'); },
     done: () => all().some(n => n.line && Object.keys(n.line).length) },
-  { title: 'Style a link', part: 2, target: '#bLineMenu, #swatches',
+  { title: 'Style a link', part: 2, target: '#bLineMenu, #bColorMenu, #colorMenu',
     scene: () => tutScene('Volcanoes', { 'Causes': ['Plates moving', 'Magma rising'], 'Effects': ['Earthquakes', 'Lava flows'] }, () => {
       const id = doc.nextId++; doc.links[id] = { id, from: byText('Plates moving'), to: byText('Earthquakes') };
     }),
@@ -6407,7 +6458,7 @@ setInterval(tutTick, 250);
 })();
 // While a step is showing, toolbar controls it doesn't use are hidden, so there's less to take in and
 // nothing to wander off to. (Undo and redo always stay.)
-const TUT_CONTROLS = 'header button, header select, header input, header label, #docname, #swatches';
+const TUT_CONTROLS = 'header button, header select, header input, header label, #docname, #colorMenu .swatch';
 function tutLock(step) {
   const ok = [step.target, step.allow, '#bUndo, #bRedo'].filter(t => t && t !== '#world').join(', ');
   for (const el of document.querySelectorAll(TUT_CONTROLS)) {

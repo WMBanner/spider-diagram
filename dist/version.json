@@ -1,9 +1,9 @@
 {
- "version": "2026.11.16.1838",
- "summary": "A friendlier tutorial: one clear thing to do at each step, a Show me button, and a practice diagram made for each feature.",
+ "version": "2026.12.07.1306",
+ "summary": "Many more colours: light and dark shades, neutrals and a picker for any colour, for bubbles, links and note highlights.",
  "sha256": {
-  "spider-diagram-linux": "2326fb10fc8e0c287a3f998f03573538b2471ace684d938aa0c91a45188b29f5",
-  "spider-diagram-windows.cmd": "e6b369528a8f69a4680f52800aab2858f52c826e5c35a744fa8b99597bbd583b",
-  "spider-diagram-chromeos.html": "b58e8c9beb1bb0d03fa1df8f4daf70609d3bbb1040023ea4415038c495853744"
+  "spider-diagram-linux": "13f8e50aae2c94972e9400c6311d2e6569f0ba7d554926e17416a10b4dd8aa90",
+  "spider-diagram-windows.cmd": "5b4511eed730e55abd6e769d0c0598fc49c36d56b70c442159bb710aa9323eef",
+  "spider-diagram-chromeos.html": "88e761159b667f76495bd6af575efce2bd46c832b7736eca1665fc79bf622e8a"
  }
 }
