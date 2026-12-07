@@ -711,9 +711,43 @@ def memory_gb():
         return None
 
 
+def os_version():
+    """Which version of the operating system, e.g. 'Ubuntu 24.04', 'macOS 15.2' or 'Windows 11 24H2' (browsers hide
+    most of this: every Mac says 10.15, Windows 10 and 11 look the same, and Linux is just Linux), or None."""
+    try:
+        if SYSTEM == 'Linux':
+            info = {}
+            for f in ('/etc/os-release', '/usr/lib/os-release'):
+                try:
+                    for line in open(f, encoding='utf-8'):
+                        k, _, v = line.strip().partition('=')
+                        info[k] = v.strip('"\'')
+                    break
+                except OSError:
+                    pass
+            name = info.get('NAME') or 'Linux'
+            return f"{name} {info['VERSION_ID']}" if info.get('VERSION_ID') else name   # rolling ones (Arch) have no version
+        if SYSTEM == 'Darwin':
+            # (Python built for older Macs is told 10.16 on newer ones; sw_vers always says the real one)
+            v = subprocess.run(['sw_vers', '-productVersion'], capture_output=True, text=True, timeout=5).stdout.strip() or platform.mac_ver()[0]
+            return 'macOS ' + v if v else None
+        if SYSTEM == 'Windows':
+            build = int(platform.version().split('.')[2])
+            name = 'Windows 11' if build >= 22000 else 'Windows 10' if build >= 10240 else 'Windows ' + platform.release()
+            try:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion') as k:
+                    return f'{name} {winreg.QueryValueEx(k, "DisplayVersion")[0]}'
+            except Exception:   # older Windows 10 has no DisplayVersion
+                return f'{name} (build {build})'
+    except Exception:
+        pass
+    return None
+
+
 def about():
     packed = EMBEDDED_HTML is not None   # a built single-file copy (not the source folder)
-    return {'version': shown_version(), 'system': SYSTEM, 'memory': memory_gb(), 'updates': bool(UPDATE_URL) and packed,
+    return {'version': shown_version(), 'system': SYSTEM, 'osVersion': os_version(), 'memory': memory_gb(), 'updates': bool(UPDATE_URL) and packed,
             'canInstall': packed and SYSTEM in ('Linux', 'Windows'),
             'installed': Path(__file__).resolve() == installed_program()}
 

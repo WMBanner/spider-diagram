@@ -619,7 +619,7 @@
     <h2 id="reportsTitle">Help make Spider Diagram better?</h2>
     <p>If something goes wrong on your computer, the developer can only fix it if they know about it. You can choose to send a little information when that happens. It's up to you, and you can change your mind any time from the version button in the bottom-right corner<span class="if-home"> or the homepage</span>.</p>
     <div class="rep-opts">
-      <label><input type="radio" name="reports" value="full"><span><b>System info and errors</b>Which version, operating system and browser you use, your screen size and how much memory your computer has, plus any errors.</span></label>
+      <label><input type="radio" name="reports" value="full"><span><b>System info and errors</b>Which version of the app, operating system and browser you use, your screen size and how much memory your computer has, plus any errors.</span></label>
       <label><input type="radio" name="reports" value="errors"><span><b>Errors only</b>Just what went wrong and where in the app, when something breaks.</span></label>
       <label><input type="radio" name="reports" value="off"><span><b>Nothing</b>Nothing leaves this computer.</span></label>
     </div>
@@ -6086,7 +6086,7 @@ function sendReport(items) {
 function systemInfo() {
   const ua = navigator.userAgent, brand = navigator.userAgentData?.brands?.filter(b => !/not.?a.?brand/i.test(b.brand)).map(b => `${b.brand} ${b.version}`).join(', ');
   return {
-    os: aboutApp.system || navigator.userAgentData?.platform || navigator.platform, ua, browser: brand || null,
+    os: aboutApp.system || navigator.userAgentData?.platform || navigator.platform, osVersion: aboutApp.osVersion || null, ua, browser: brand || null,
     screen: `${screen.width}×${screen.height} @${devicePixelRatio}x`, window: `${innerWidth}×${innerHeight}`,
     language: navigator.language, launcher: !!HOST, installed: !!aboutApp.installed, theme: appTheme,
     touch: navigator.maxTouchPoints > 0, cores: navigator.hardwareConcurrency || null,
