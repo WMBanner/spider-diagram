@@ -1,10 +1,10 @@
 {
- "version": "2026.12.07.1536",
- "base": "2026.12.07.1536",
- "summary": "Touch controls for phones, tablets and touchscreens.",
+ "version": "2026.12.07.1544",
+ "base": "2026.12.07.1544",
+ "summary": "Spider Diagram is now a web app you can install on phones, tablets and Chromebooks.",
  "sha256": {
-  "spider-diagram-linux": "01039794be46512bab84dae39b210b01b5e031c25744395b98da6aa0ff18b035",
-  "spider-diagram-windows.cmd": "9d6dc734f7dca2e7461dae18772ef5144cd6f77cb8a3e5c68ae204ec689ef984",
-  "spider-diagram-chromeos.html": "f2daecd70c010a31065cb3ad3d8da7e481b8f881f061e07a959bdacd1104aa4b"
+  "spider-diagram-linux": "9eccc03d7e7affeb810eb0e8ac721650f582ba751d8976c65e8264aa24d17bcf",
+  "spider-diagram-windows.cmd": "8b7faaccf85841b5a04da86d23de6d6e5900b62b5d330517683806859adb5234",
+  "spider-diagram-chromeos.html": "581b449fc713be05e8d67033177494e0fafcc31e80cf186692b38ae70d49d9ad"
  }
 }
