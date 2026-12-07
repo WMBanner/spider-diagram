@@ -683,9 +683,37 @@ def shown_version():
     return 'dev'
 
 
+def memory_gb():
+    """The computer's memory in GB, rounded (browsers only say this roughly, and only Chrome-like ones), or None."""
+    try:
+        if SYSTEM == 'Linux':
+            kb = next(int(l.split()[1]) for l in open('/proc/meminfo') if l.startswith('MemTotal:'))
+            total = kb * 1024
+        elif SYSTEM == 'Darwin':
+            total = int(subprocess.run(['sysctl', '-n', 'hw.memsize'], capture_output=True, text=True, timeout=5).stdout)
+        elif SYSTEM == 'Windows':
+            import ctypes
+
+            class Status(ctypes.Structure):
+                _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong), ('ullTotalPhys', ctypes.c_ulonglong),
+                            ('ullAvailPhys', ctypes.c_ulonglong), ('ullTotalPageFile', ctypes.c_ulonglong),
+                            ('ullAvailPageFile', ctypes.c_ulonglong), ('ullTotalVirtual', ctypes.c_ulonglong),
+                            ('ullAvailVirtual', ctypes.c_ulonglong), ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+            st = Status(); st.dwLength = ctypes.sizeof(Status)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
+            total = st.ullTotalPhys
+        else:
+            return None
+        # Some is kept back for graphics and the system (a 16 GB laptop says 15.4): round up to a usual size.
+        gb = total / 2 ** 30
+        return next((n for n in (1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256) if gb <= n), round(gb)) if total else None
+    except Exception:
+        return None
+
+
 def about():
     packed = EMBEDDED_HTML is not None   # a built single-file copy (not the source folder)
-    return {'version': shown_version(), 'system': SYSTEM, 'updates': bool(UPDATE_URL) and packed,
+    return {'version': shown_version(), 'system': SYSTEM, 'memory': memory_gb(), 'updates': bool(UPDATE_URL) and packed,
             'canInstall': packed and SYSTEM in ('Linux', 'Windows'),
             'installed': Path(__file__).resolve() == installed_program()}
 
@@ -699,10 +727,43 @@ def latest():
     return json.loads(fetch(UPDATE_URL + 'version.json?t=' + str(int(time.time())), 100_000))
 
 
+def is_hotfix(info):
+    """A hotfix (release.py --hotfix) only fixes things in the last full release, so copies on that release or a
+    later hotfix take it quietly. Older copies get the usual notice: they'd be getting new features too."""
+    base = str(info.get('base') or info.get('version', ''))
+    return base != str(info.get('version', '')) and base <= VERSION < str(info.get('version', ''))
+
+
+HOTFIXED, HOTFIX_LOCK = None, threading.Lock()
+
+
+def quiet_update():
+    """Put a hotfix in place, if there is one: it takes over the next time the app starts. True if it's done."""
+    global HOTFIXED
+    with HOTFIX_LOCK:
+        if HOTFIXED:
+            return True
+        info = latest()
+        if not is_hotfix(info):
+            return False
+        install_build(info)
+        HOTFIXED = info['version']
+        LOG.info('hotfix %s downloaded; it starts next time', HOTFIXED)
+        return True
+
+
 def check_update():
     if not about()['updates']:
         return {'available': False}
     info = latest()
+    if HOTFIXED == info.get('version'):
+        return {'available': False}
+    if is_hotfix(info):
+        try:
+            if quiet_update():
+                return {'available': False}
+        except Exception:
+            LOG.exception("couldn't put hotfix %s in place quietly", info.get('version'))   # then it's offered as usual
     return {'available': str(info.get('version', '')) > VERSION, 'version': info.get('version'), 'current': VERSION,
             'summary': str(info.get('summary', ''))}
 
@@ -710,12 +771,8 @@ def check_update():
 RESTART = False
 
 
-def apply_update():
-    """Download the newest build for this computer, check it, and put it in place of this program."""
-    global RESTART
-    if not about()['updates']:
-        raise RuntimeError('Updates are not set up for this copy')
-    info = latest()
+def install_build(info):
+    """Download the build for this computer named in info (from version.json), check it, and put it in place of this program."""
     name = 'spider-diagram-windows.cmd' if SYSTEM == 'Windows' else 'spider-diagram-linux'   # Mac uses the Linux file
     data = fetch(UPDATE_URL + name + '?v=' + str(info['version']))
     if hashlib.sha256(data).hexdigest() != info['sha256'][name]:
@@ -727,6 +784,15 @@ def apply_update():
     write_atomic(me, data)
     if SYSTEM != 'Windows':
         me.chmod(mode | 0o755)
+
+
+def apply_update():
+    """Download the newest build for this computer, check it, put it in place of this program, and restart."""
+    global RESTART
+    if not about()['updates']:
+        raise RuntimeError('Updates are not set up for this copy')
+    info = latest()
+    install_build(info)
     RESTART = True
     threading.Thread(target=lambda: (time.sleep(0.5), SERVER.shutdown()), daemon=True).start()
     return {'version': info['version']}
@@ -795,6 +861,15 @@ def main():
                 return
 
     threading.Thread(target=watchdog, daemon=True).start()
+
+    def hotfix():
+        time.sleep(10)   # out of the way of starting up
+        try:
+            if about()['updates']:
+                quiet_update()
+        except Exception as e:   # offline, most likely: try again next time
+            LOG.info("couldn't check for a hotfix: %s", e)
+    threading.Thread(target=hotfix, daemon=True).start()
     LOG.info('started %s on %s %s, Python %s', VERSION, SYSTEM, platform.release(), platform.python_version())
     print(f'Spider Diagram is running at {url}\nYou can minimise this window. It stops by itself a few seconds '
           'after you close the browser tab.')

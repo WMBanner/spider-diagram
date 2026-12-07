@@ -152,7 +152,10 @@ def build(release=False):
         # ...and what this version does, for the update notice (release.py has just added it to the changelog).
         log = json.loads(app.split('<script id="changelog" type="application/json">', 1)[1].split('</script>', 1)[0])
         entry = next((e for e in log if e['version'] == version), {})
-        (out / 'version.json').write_text(json.dumps({'version': version, 'summary': entry.get('summary', ''), 'sha256': {
+        # base: the last full release. A hotfix (release.py --hotfix) keeps the one before it, and copies on that
+        # release or newer take the hotfix quietly; a full release is its own base.
+        base = os.environ.get('SPIDER_BASE') or version
+        (out / 'version.json').write_text(json.dumps({'version': version, 'base': base, 'summary': entry.get('summary', ''), 'sha256': {
             f: hashlib.sha256((out / f).read_bytes()).hexdigest() for f in files}}, indent=1) + '\n', encoding='utf-8')
     for f in sorted(out.iterdir()):
         print(f'{f.relative_to(HERE)}  {f.stat().st_size // 1024} KB')

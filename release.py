@@ -9,6 +9,15 @@ pushes to GitHub (installed copies read dist/version.json from there and offer t
 a GitHub release with the four files attached, so the download links in the README always give the
 newest version.
 
+A small fix to the last full release can go out as a hotfix:
+
+    python3 release.py --hotfix "One-sentence summary" "More detail (optional)"
+
+Installed copies on that release (or a later hotfix) download a hotfix quietly in the background and
+start using it the next time they open, without asking. Older copies get the usual update notice,
+because for them it brings new features too. Only use it for fixes: anything people would want to
+know about should be a full release.
+
 If GitHub has trouble partway through (pushing and the release are each tried a few times), run it
 again with no arguments to finish the unfinished release, rather than starting another:
 
@@ -101,6 +110,8 @@ def publish(version):
 
 def main():
     args = [a.strip() for a in sys.argv[1:]]
+    hotfix = '--hotfix' in args
+    args = [a for a in args if a != '--hotfix']
     pending = unfinished()
     if pending:
         if args:
@@ -112,8 +123,13 @@ def main():
         sys.exit(__doc__)
     summary, notes = args[0], args[1] if len(args) > 1 else ''
     version = time.strftime('%Y.%m.%d.%H%M', time.gmtime())
+    env = {**os.environ, 'SPIDER_VERSION': version}
+    if hotfix:   # copies on the last full release (or a hotfix to it) take this one quietly
+        last = json.loads((HERE / 'dist' / 'version.json').read_text())
+        env['SPIDER_BASE'] = last.get('base') or last['version']
+        print(f"Hotfix to {env['SPIDER_BASE']}")
     add_to_changelog(version, summary, notes)
-    run(sys.executable, 'build.py', '--release', env={**os.environ, 'SPIDER_VERSION': version})
+    run(sys.executable, 'build.py', '--release', env=env)
     run('git', 'add', '-A')
     run('git', 'commit', '-m', f'{summary}\n\n{notes}\n\nRelease {version}'.replace('\n\n\n\n', '\n\n'))
     publish(version)
