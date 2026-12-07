@@ -422,10 +422,9 @@
   body.touch .home-bar button.icon { min-width: 40px; }
   body.touch #homeNew, body.touch #homeTour { display: none; }   /* (the grid starts with New diagram; the tutorial is for a mouse) */
   body.touch .home-tools { padding: 10px 12px 0; }
-  body.touch .home-grid { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  body.touch .home-grid { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); gap: 12px; }
   body.touch .card:hover { transform: none; }
   body.touch .card .reveal { opacity: 1; }
-  body.touch .card.new { min-height: 150px; }
   @media (max-width: 700px) {
     body.touch #notes { position: fixed; inset: 0; width: auto; max-width: none; min-width: 0; z-index: 40; }
     body.touch #notesResize { display: none; }
