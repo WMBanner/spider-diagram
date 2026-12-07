@@ -650,6 +650,11 @@
 <script id="changelog" type="application/json">
 [
  {
+  "version": "2026.12.07.1444",
+  "summary": "Spider Diagram can now be installed on a Mac.",
+  "notes": "On a Mac, the homepage now offers to install Spider Diagram: it goes in Applications and Launchpad with its own icon, opens without a Terminal window, and .spider files open with it when double-clicked."
+ },
+ {
   "version": "2026.12.07.1424",
   "summary": "System reports now include your operating system's real version.",
   "notes": "If you send system info, it now says which version of your operating system you use (for example macOS 15.2 or Windows 11), which browsers don't reveal."
@@ -5901,7 +5906,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.07.1424', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.07.1444', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 let aboutApp = { version: APP_VERSION, updates: false, canInstall: false, installed: false };
 const INSTALL_STORE = 'spider-diagram:no-install-offer';
 async function loadAbout() {
@@ -6046,15 +6051,15 @@ function showInstallOffer() {
   let no = false; try { no = !!localStorage.getItem(INSTALL_STORE); } catch {}
   const show = aboutApp.canInstall && !aboutApp.installed && !no && !installLater && !tut;
   $('#homeInstall').hidden = !show;
-  if (show) $('#homeInstallText').textContent = aboutApp.system === 'Windows'
-    ? 'Install Spider Diagram? It goes in your Start menu, .spider files open with it, and it keeps itself up to date.'
-    : 'Install Spider Diagram? It goes in your apps menu, .spider files open with it, and it keeps itself up to date.';
+  if (show) $('#homeInstallText').textContent = 'Install Spider Diagram? ' + ({
+    Windows: 'It goes in your Start menu', Darwin: 'It goes in Applications and Launchpad' }[aboutApp.system] || 'It goes in your apps menu')
+    + ', .spider files open with it, and it keeps itself up to date.';
 }
 on('#homeInstallBtn', 'click', async () => {
   try {
     await api('/api/install');
     aboutApp.installed = true; showInstallOffer();
-    toast(aboutApp.system === 'Windows' ? 'Installed! Next time, open Spider Diagram from the Start menu' : 'Installed! Next time, open Spider Diagram from your apps menu');
+    toast('Installed! Next time, open Spider Diagram from ' + ({ Windows: 'the Start menu', Darwin: 'Launchpad or Applications' }[aboutApp.system] || 'your apps menu'));
   } catch (err) { toast("Couldn't install: " + err.message); }
 });
 on('#homeInstallLater', 'click', () => { installLater = true; showInstallOffer(); });
