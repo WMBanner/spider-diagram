@@ -1,9 +1,10 @@
 {
- "version": "2026.12.07.1351",
- "summary": "Error reports now work when running from the downloaded source folder.",
+ "version": "2026.12.07.1415",
+ "base": "2026.12.07.1415",
+ "summary": "Small fixes can now install themselves quietly, and system reports include your computer's real memory.",
  "sha256": {
-  "spider-diagram-linux": "9abb81c20ac9b4eddc36426f53be719ef36e553de6dc58376eecaf9ad82c3cbe",
-  "spider-diagram-windows.cmd": "ad8257b3523ebc9273b164d1fecad6844fbbeb5ae69f1e8c1aa47830ead075c6",
-  "spider-diagram-chromeos.html": "041c64996a850b8814809a10807e97f848f98e391647225c828dc8774e84bda4"
+  "spider-diagram-linux": "f08d0ef88a6deae09a8471fa30c941ffb8681f18df7a066abfec378c3a0da42f",
+  "spider-diagram-windows.cmd": "235959105a4b2556f222d4d7c382a13b0b1005d9ff2a2dd58be33b4b672cd3c4",
+  "spider-diagram-chromeos.html": "d2edd41c817bb3bd5c7550dc54ed0a9e64b31162b9e582f345b3a902908dc70e"
  }
 }
