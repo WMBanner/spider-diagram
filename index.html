@@ -5377,11 +5377,13 @@ async function showHome() {
   closeMenu();
   homeEl.hidden = false;
   const search = $('#homeSearch');
-  search.focus({ preventScroll: true }); search.select();
+  if (!touchOn) { search.focus({ preventScroll: true }); search.select(); }   // (on a phone it would pop the keyboard up)
   if (!HOST) {
     library = null;
     $('#homeStatus').textContent = '';
-    $('#homeGrid').innerHTML = `<div class="home-empty">Your library of diagrams needs the Spider Diagram app (<b>spider-diagram-linux</b> or <b>spider-diagram-mac.command</b>).<br>In this browser you can still open a file or start a new diagram.</div>`;
+    const why = APP_WEB ? 'Your diagrams are saved as files on this device: open one with <b>Open</b>, or start a new one.'
+      : 'Your library of diagrams needs the Spider Diagram launcher.<br>In this browser you can still open a file or start a new diagram.';
+    $('#homeGrid').innerHTML = `<button class="card new" id="homeNewCard">${icon('plus')}New diagram</button><div class="home-empty">${why}</div>`;
     return;
   }
   $('#homeStatus').textContent = library ? '' : 'Finding your diagrams…';
