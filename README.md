@@ -15,7 +15,7 @@ Make spider diagrams (mind maps) quickly with the keyboard, then export them as 
 
 The Windows, Mac and Linux versions need **Python 3.8 or newer** ([python.org](https://www.python.org/downloads/); on Windows, tick "Add python.exe to PATH" while installing). They open the app in your web browser and give it proper Save / Open dialogs and a homepage of all your diagrams.
 
-On Windows and Linux, the app's homepage offers to **install** it, adding it to your Start menu / apps menu and making `.spider` files open with it. Installed copies **update themselves**: when a new version comes out, the app offers to update in one click.
+The app's homepage offers to **install** it, adding it to your Start menu (Windows), Applications and Launchpad (Mac) or apps menu (Linux), and making `.spider` files open with it. Installed copies **update themselves**: when a new version comes out, the app offers to update in one click.
 
 All versions: [releases page](https://github.com/WMBanner/spider-diagram/releases).
 

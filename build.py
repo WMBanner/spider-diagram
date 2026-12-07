@@ -3,6 +3,7 @@
 
     python3 build.py             a development build, into build/: says "Development copy", never updates
     python3 build.py --release   a release build, into dist/ (release.py runs this; you needn't)
+    python3 build.py --icns      remake icon.icns (the Mac app's icon) from icon.svg; needs rsvg-convert
 
 Makes exactly the four files that get handed out (the folder is emptied first, so it always mirrors them):
     dist/spider-diagram-chromeos.html  the app on its own: Chromebooks, or any browser with nothing installed
@@ -127,7 +128,7 @@ def build(release=False):
     # The header is now the first statement, so make the docstring explicit (used by --help).
     body = body.replace('"""Spider Diagram launcher.', '__doc__ = """Spider Diagram launcher.', 1)
     for name, data in (('EMBEDDED_HTML', app.encode('utf-8')), ('EMBEDDED_ICON', (HERE / 'icon.svg').read_bytes()),
-                       ('EMBEDDED_ICO', (HERE / 'icon.ico').read_bytes())):
+                       ('EMBEDDED_ICO', (HERE / 'icon.ico').read_bytes()), ('EMBEDDED_ICNS', (HERE / 'icon.icns').read_bytes())):
         body = stamp(body, f'{name} = None', f'{name} = ' + pack(data))
     program = HEADER + body
 
@@ -165,5 +166,31 @@ def build(release=False):
         print(f'Version {version}' + ('' if update_url else '  (no release.json yet: these copies won\'t look for updates)'))
 
 
+def make_icns():
+    """icon.icns from icon.svg. Mac app icons sit inset on a transparent square (Apple's grid: 824 of 1024),
+    so the tile is shrunk to match the other icons in the Dock rather than filling it."""
+    import re, subprocess, tempfile
+    svg = (HERE / 'icon.svg').read_text(encoding='utf-8')
+    inner = re.sub(r'^\s*<svg[^>]*>|</svg>\s*$', '', svg)
+    pad = 64 * (1 - 824 / 1024) / 2
+    padded = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="translate({pad} {pad}) '
+              f'scale({824 / 1024})">{inner}</g></svg>')
+    # (type, pixels): 16-512 at 1x and 2x
+    kinds = [('ic11', 32), ('ic12', 64), ('ic07', 128), ('ic13', 256), ('ic08', 256), ('ic14', 512), ('ic09', 512), ('ic10', 1024)]
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / 'icon.svg'
+        src.write_text(padded, encoding='utf-8')
+        chunks = []
+        for kind, px in kinds:
+            png = subprocess.run(['rsvg-convert', '-w', str(px), '-h', str(px), str(src)], capture_output=True, check=True).stdout
+            chunks.append(kind.encode() + (8 + len(png)).to_bytes(4, 'big') + png)
+    body = b''.join(chunks)
+    (HERE / 'icon.icns').write_bytes(b'icns' + (8 + len(body)).to_bytes(4, 'big') + body)
+    print(f'icon.icns  {(8 + len(body)) // 1024} KB')
+
+
 if __name__ == '__main__':
-    build(release='--release' in sys.argv[1:])
+    if '--icns' in sys.argv[1:]:
+        make_icns()
+    else:
+        build(release='--release' in sys.argv[1:])

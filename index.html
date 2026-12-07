@@ -6046,15 +6046,15 @@ function showInstallOffer() {
   let no = false; try { no = !!localStorage.getItem(INSTALL_STORE); } catch {}
   const show = aboutApp.canInstall && !aboutApp.installed && !no && !installLater && !tut;
   $('#homeInstall').hidden = !show;
-  if (show) $('#homeInstallText').textContent = aboutApp.system === 'Windows'
-    ? 'Install Spider Diagram? It goes in your Start menu, .spider files open with it, and it keeps itself up to date.'
-    : 'Install Spider Diagram? It goes in your apps menu, .spider files open with it, and it keeps itself up to date.';
+  if (show) $('#homeInstallText').textContent = 'Install Spider Diagram? ' + ({
+    Windows: 'It goes in your Start menu', Darwin: 'It goes in Applications and Launchpad' }[aboutApp.system] || 'It goes in your apps menu')
+    + ', .spider files open with it, and it keeps itself up to date.';
 }
 on('#homeInstallBtn', 'click', async () => {
   try {
     await api('/api/install');
     aboutApp.installed = true; showInstallOffer();
-    toast(aboutApp.system === 'Windows' ? 'Installed! Next time, open Spider Diagram from the Start menu' : 'Installed! Next time, open Spider Diagram from your apps menu');
+    toast('Installed! Next time, open Spider Diagram from ' + ({ Windows: 'the Start menu', Darwin: 'Launchpad or Applications' }[aboutApp.system] || 'your apps menu'));
   } catch (err) { toast("Couldn't install: " + err.message); }
 });
 on('#homeInstallLater', 'click', () => { installLater = true; showInstallOffer(); });

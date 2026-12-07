@@ -8,7 +8,7 @@ Windows and elsewhere: Tk, which shows the system's own dialogs). Works with Pyt
 
     spider-diagram.py                  # start on the homepage listing all your diagrams
     spider-diagram.py notes.spider     # open a specific file
-    spider-diagram.py --install        # Linux / Windows: add to the app menu (Start menu) and open
+    spider-diagram.py --install        # add to the app menu (Start menu; Mac: Applications) and open
                                        #   .spider files with it when double-clicked
     spider-diagram.py --uninstall      # undo --install
 
@@ -35,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 EMBEDDED_HTML = None
 EMBEDDED_ICON = None
 EMBEDDED_ICO = None    # Windows icon (icon.ico)
+EMBEDDED_ICNS = None   # Mac icon (icon.icns)
 VERSION = 'dev'        # build.py stamps each build with its date and time, e.g. 2026.10.19.1534
 UPDATE_URL = ''        # build.py: where published builds live (a folder holding version.json); '' = no updates
 PORT = int(os.environ.get('SPIDER_DIAGRAM_PORT') or 47615)   # fixed, so the browser's autosave survives restarts
@@ -561,8 +562,10 @@ def refresh_desktop_caches():
 def install():
     if SYSTEM == 'Windows':
         return windows_install()
+    if SYSTEM == 'Darwin':
+        return mac_install()
     if SYSTEM != 'Linux':
-        raise RuntimeError('Installing is for Linux and Windows. On a Mac, just double-click spider-diagram-mac.command.')
+        raise RuntimeError('Installing is for Linux, Mac and Windows.')
     me, prog = Path(__file__).resolve(), INSTALLED['program']
     for p in INSTALLED.values():
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -653,9 +656,111 @@ def windows_uninstall():
           'Your diagrams and library settings are untouched.')
 
 
+# ---------- Mac: an app in Applications (Launchpad, Spotlight, the Dock) and the .spider file type ----------
+# The app is a tiny AppleScript applet (osacompile, on every Mac), because double-clicking a file sends it to
+# the app as an Apple Event, which only a real app can receive. It just starts the program, which lives
+# outside the app, in Application Support: so updates never touch the app (or its signature). Made on the
+# Mac itself rather than downloaded, the app isn't quarantined, so Gatekeeper doesn't ask about it.
+
+MAC_SUPPORT = Path.home() / 'Library' / 'Application Support' / 'Spider Diagram'
+MAC_PROGRAM = MAC_SUPPORT / 'spider-diagram'
+MAC_BUNDLE_ID = 'io.github.wmbanner.spider-diagram'
+LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
+MAC_APPLET = """
+property prog : PROGRAM
+-- (the app has no PATH of its own: these are where python.org and Homebrew put Python)
+property paths : "export PATH=/Library/Frameworks/Python.framework/Versions/Current/bin:/opt/homebrew/bin:/usr/local/bin:$PATH; "
+
+on run
+	startApp("")
+end run
+
+on open theFiles
+	repeat with f in theFiles
+		startApp(POSIX path of (contents of f))
+	end repeat
+end open
+
+on startApp(p)
+	try
+		do shell script paths & "python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))'"
+	on error
+		set b to button returned of (display dialog "Spider Diagram needs Python 3.8 or newer. If your Mac offers to install the command line developer tools, click Install, then open Spider Diagram again. Or get Python from python.org." buttons {"OK", "Get Python"} default button "Get Python" with icon caution)
+		if b is "Get Python" then open location "https://www.python.org/downloads/"
+		return
+	end try
+	set cmd to paths & "python3 " & quoted form of prog
+	if p is not "" then set cmd to cmd & " " & quoted form of p
+	do shell script cmd & " >/dev/null 2>&1 &"
+end startApp
+"""
+
+
+def mac_app():
+    """Applications if we may write there (most Macs: you're an administrator), otherwise your own Applications."""
+    system = Path('/Applications')
+    if (system / 'Spider Diagram.app').exists() or os.access(system, os.W_OK):
+        return system / 'Spider Diagram.app'
+    return Path.home() / 'Applications' / 'Spider Diagram.app'
+
+
+def mac_install():
+    import plistlib
+    me = Path(__file__).resolve()
+    MAC_SUPPORT.mkdir(parents=True, exist_ok=True)
+    if me != MAC_PROGRAM:
+        shutil.copyfile(me, MAC_PROGRAM)
+    MAC_PROGRAM.chmod(0o755)
+    app = mac_app()
+    app.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        script, built = Path(tmp) / 'applet.applescript', Path(tmp) / 'Spider Diagram.app'
+        script.write_text(MAC_APPLET.replace('PROGRAM', json.dumps(str(MAC_PROGRAM), ensure_ascii=False)), encoding='utf-8')
+        subprocess.run(['osacompile', '-o', str(built), str(script)], check=True, capture_output=True)
+        res = built / 'Contents' / 'Resources'
+        (res / 'applet.icns').write_bytes(unpack(EMBEDDED_ICNS, text=False) if EMBEDDED_ICNS else (HERE / 'icon.icns').read_bytes())
+        (res / 'Assets.car').unlink(missing_ok=True)   # newer Macs put the applet's own icon here, which would win
+        plist = built / 'Contents' / 'Info.plist'
+        info = plistlib.loads(plist.read_bytes())
+        info.pop('CFBundleIconName', None)
+        file_type = MAC_BUNDLE_ID + '.file'
+        info.update({
+            'CFBundleIdentifier': MAC_BUNDLE_ID, 'CFBundleName': 'Spider Diagram', 'CFBundleDisplayName': 'Spider Diagram',
+            'CFBundleIconFile': 'applet', 'CFBundleShortVersionString': VERSION, 'LSApplicationCategoryType': 'public.app-category.productivity',
+            'CFBundleDocumentTypes': [{'CFBundleTypeName': 'Spider diagram', 'CFBundleTypeRole': 'Editor', 'LSHandlerRank': 'Owner',
+                                       'LSItemContentTypes': [file_type], 'CFBundleTypeIconFile': 'applet'}],
+            'UTExportedTypeDeclarations': [{'UTTypeIdentifier': file_type, 'UTTypeDescription': 'Spider diagram',
+                                            'UTTypeConformsTo': ['public.json'], 'UTTypeIconFile': 'applet',
+                                            'UTTypeTagSpecification': {'public.filename-extension': ['spider']}}],
+        })
+        plist.write_bytes(plistlib.dumps(info))
+        # Changing the icon and Info.plist breaks the applet's signature: sign it again (just for this Mac).
+        subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(built)], capture_output=True)
+        subprocess.run(['xattr', '-dr', 'com.apple.quarantine', str(built)], capture_output=True)
+        if app.exists():
+            shutil.rmtree(app)
+        shutil.move(str(built), str(app))
+    if Path(LSREGISTER).exists():
+        subprocess.run([LSREGISTER, '-f', str(app)], capture_output=True)
+    return (f'Installed. Spider Diagram is in {app.parent} (and Launchpad and Spotlight), and .spider files\n'
+            f'open with it. Remove it again by dragging it to the Bin, or with:  "{MAC_PROGRAM}" --uninstall')
+
+
+def mac_uninstall():
+    for app in (Path('/Applications/Spider Diagram.app'), Path.home() / 'Applications' / 'Spider Diagram.app'):
+        if app.exists():
+            if Path(LSREGISTER).exists():
+                subprocess.run([LSREGISTER, '-u', str(app)], capture_output=True)
+            shutil.rmtree(app, ignore_errors=True)
+    MAC_PROGRAM.unlink(missing_ok=True)
+    print('Removed Spider Diagram from Applications. Your diagrams and library settings are untouched.')
+
+
 def uninstall():
     if SYSTEM == 'Windows':
         return windows_uninstall()
+    if SYSTEM == 'Darwin':
+        return mac_uninstall()
     for p in INSTALLED.values():
         p.unlink(missing_ok=True)
     refresh_desktop_caches()
@@ -665,7 +770,7 @@ def uninstall():
 # ---------- installing from the app, and updates ----------
 
 def installed_program():
-    return WIN_APP_DIR / 'Spider Diagram.cmd' if SYSTEM == 'Windows' else INSTALLED['program']
+    return WIN_APP_DIR / 'Spider Diagram.cmd' if SYSTEM == 'Windows' else MAC_PROGRAM if SYSTEM == 'Darwin' else INSTALLED['program']
 
 
 def shown_version():
@@ -748,7 +853,7 @@ def os_version():
 def about():
     packed = EMBEDDED_HTML is not None   # a built single-file copy (not the source folder)
     return {'version': shown_version(), 'system': SYSTEM, 'osVersion': os_version(), 'memory': memory_gb(), 'updates': bool(UPDATE_URL) and packed,
-            'canInstall': packed and SYSTEM in ('Linux', 'Windows'),
+            'canInstall': packed and SYSTEM in ('Linux', 'Windows', 'Darwin'),
             'installed': Path(__file__).resolve() == installed_program()}
 
 
