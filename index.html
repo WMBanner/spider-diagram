@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Spider Diagram</title>
 <!-- Tab icon: icon.svg, the same artwork as the app icon. -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22tile%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234c8dff%22/%3E%3Cstop offset=%221%22 stop-color=%22%232563eb%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x=%222%22 y=%222%22 width=%2260%22 height=%2260%22 rx=%2214%22 fill=%22url(%23tile)%22/%3E%3Cg transform=%22translate(12 12.5) scale(1.6667)%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22/%3E%3Ccircle cx=%2212%22 cy=%223.5%22 r=%221.6%22/%3E%3Ccircle cx=%2220%22 cy=%229%22 r=%221.6%22/%3E%3Ccircle cx=%2217.5%22 cy=%2219.5%22 r=%221.6%22/%3E%3Ccircle cx=%226.5%22 cy=%2219.5%22 r=%221.6%22/%3E%3Ccircle cx=%224%22 cy=%229%22 r=%221.6%22/%3E%3Cpath d=%22M12 9V5.1M14.8 10.9l3.7-1.3M13.8 14.4l2.8 3.8M10.2 14.4l-2.8 3.8M9.2 10.9 5.5 9.6%22/%3E%3C/g%3E%3C/svg%3E">
@@ -332,7 +332,7 @@
   .home-tools .home-status { flex: 1; padding: 0; }
   .home-status { padding: 10px 20px 0; color: var(--muted); font-size: 13px; min-height: 18px; }
   .home-grid { flex: 1; overflow: auto; padding: 14px 20px 24px; display: grid; gap: 16px; align-content: start;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: max-content; }   /* (rows scroll, rather than squash) */
   .card { position: relative; display: flex; flex-direction: column; overflow: hidden; cursor: pointer; text-align: left;
     background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0; font: inherit; color: var(--ink);
     transition: box-shadow .15s, transform .15s; }
@@ -372,6 +372,63 @@
   .menu-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .menu-row label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
   .menu-row .grow { flex: 1; }
+
+  /* ---------- touch controls (phones, tablets, touchscreens): body.touch ---------- */
+  .touch-only, #tBar { display: none; }
+  body.touch .touch-only { display: flex; }
+  /* The header keeps just home, the name, undo/redo and the ⋯ menu. The other buttons are hidden, but not
+     their menus: the bars below press them, and the menus open as sheets from the bottom of the screen. */
+  body.touch header button:not(.menu *):not(#bHome):not(#bUndo):not(#bRedo):not(#tMenuBtn) { display: none; }
+  body.touch header .group { border: 0; padding: 0; }
+  body.touch header .row { flex-wrap: nowrap; gap: 6px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); }
+  body.touch header .row.tools { height: 0; padding: 0; border: 0; overflow: visible; }
+  body.touch header .row:first-child > .spacer { order: 1; }
+  body.touch header .row:first-child > :has(#bUndo), body.touch header .row:first-child > :has(#tMenuBtn) { order: 2; }
+  body.touch header button.icon { min-width: 40px; min-height: 40px; }
+  body.touch #docname { font-size: 14px; max-width: none; flex: 1 1 auto; }
+  body.touch #hints { display: none; }
+  body.touch .menu {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 72vh;
+    overflow-y: auto; transform: none !important; z-index: 60; border-radius: 16px 16px 0 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0, 0, 0, .25);
+  }
+  body.touch .menu.list > button { padding: 12px 12px; font-size: 15px; }
+  body.touch .menu.list .kb { display: none; }
+  body.touch .menu button:not(.swatch), body.touch .menu select { min-height: 38px; font-size: 14px; }
+  body.touch #swatches, body.touch .swatch-row { grid-template-columns: repeat(10, 28px); gap: 6px; }
+  body.touch .menu .swatch { width: 28px; height: 28px; }
+  body.touch .menu .swatch.main { width: auto; }
+  body.touch .swatch-foot .swatch.main { width: 72px; }
+  body.touch #tBar {
+    display: flex; order: 10; flex: none; gap: 2px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: var(--panel); border-top: 1px solid var(--line); overflow-x: auto;
+  }
+  #tBar > button, #tBar > .menu-wrap > button {
+    flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px; min-height: 50px;
+    padding: 4px 2px; border: 0; background: none; font-size: 11px; color: var(--ink);
+  }
+  #tBar > .menu-wrap { flex: 1 1 0; display: flex; position: static; }
+  #tBar > .menu-wrap > button { width: 100%; }
+  #tBar .ic { width: 20px; height: 20px; }
+  #tColorDot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--muted); }
+  body.touch #notices { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body.touch:has(#home[hidden]) #verBtn { display: none; }   /* (it's in the ⋯ menu) */
+  /* the homepage */
+  body.touch .home-bar { padding: max(10px, env(safe-area-inset-top)) 12px 10px; gap: 8px; }
+  body.touch .home-bar h1 { flex: 1; font-size: 16px; margin: 0; }
+  body.touch .home-bar #homeSearch { order: 10; flex-basis: 100%; font-size: 16px; padding: 10px 12px; }
+  body.touch .home-bar button { min-height: 40px; }
+  body.touch .home-bar button.icon { min-width: 40px; }
+  body.touch #homeNew, body.touch #homeTour { display: none; }   /* (the grid starts with New diagram; the tutorial is for a mouse) */
+  body.touch .home-tools { padding: 10px 12px 0; }
+  body.touch .home-grid { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  body.touch .card:hover { transform: none; }
+  body.touch .card .reveal { opacity: 1; }
+  body.touch .card.new { min-height: 150px; }
+  @media (max-width: 700px) {
+    body.touch #notes { position: fixed; inset: 0; width: auto; max-width: none; min-width: 0; z-index: 40; }
+    body.touch #notesResize { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -476,6 +533,28 @@
     <div class="group">
       <button id="bUndo" class="icon" title="Undo (Ctrl+Z)"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
       <button id="bRedo" class="icon" title="Redo (Ctrl+Shift+Z)"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+    </div>
+    <!-- Touch controls: everything that isn't on the bar at the bottom. Each item presses the toolbar's own button. -->
+    <div class="group menu-wrap touch-only">
+      <button id="tMenuBtn" class="icon" aria-haspopup="true" aria-expanded="false" title="More"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button>
+      <div id="tMenu" class="menu list" hidden>
+        <button data-t="#bNew">New diagram</button>
+        <button data-t="#bOpen">Open…</button>
+        <button data-t="#bSave">Save</button>
+        <button data-t="#bSaveAs">Save as…</button>
+        <hr>
+        <button data-t="#bExportMenu">Export…</button>
+        <button data-t="#bDiagramMenu">Diagram settings…</button>
+        <hr>
+        <button data-t="#bMain">Add a main idea</button>
+        <button data-t="#bFree">Add a free bubble</button>
+        <button data-t="#bTidy">Tidy up</button>
+        <button data-t="#bFit">Fit to screen</button>
+        <hr>
+        <button data-t="#bTheme" id="tTheme">Switch to dark mode</button>
+        <button data-t="#verBtn">About and updates…</button>
+        <button id="tOff">Turn off touch controls</button>
+      </div>
     </div>
     <div class="group menu-wrap">
       <button id="bExportMenu" class="primary" aria-haspopup="true" aria-expanded="false" title="Export as an image or a text outline">Export <svg class="ic chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
@@ -594,6 +673,36 @@
 
   <input type="file" id="imgfile" accept="image/*" hidden>
 </header>
+<!-- Touch controls: the things you do most, under your thumb. -->
+<div id="tBar" class="touch-only">
+  <button id="tChild" title="Add a branch to the selected bubble"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Branch</span></button>
+  <button id="tSibling" title="Add a bubble next to the selected one"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Next to</span></button>
+  <button id="tEdit" title="Type in the selected bubble"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg><span>Type</span></button>
+  <button id="tLink" data-t="#bLink" title="Link the selected bubble to another one"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>Link</span></button>
+  <button id="tColor" data-t="#bColorMenu" title="Colour"><span id="tColorDot"></span><span>Colour</span></button>
+  <div class="menu-wrap">
+    <button id="tNodeBtn" aria-haspopup="true" aria-expanded="false" title="More for the selected bubble or link"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg><span>More</span></button>
+    <div id="tNodeMenu" class="menu list" hidden>
+      <button data-t="#bNotes">Notes</button>
+      <button data-t="#bCollapse" id="tFold">Fold branch</button>
+      <hr>
+      <button data-t="#fBold">Bold</button>
+      <button data-t="#fItalic">Italic</button>
+      <button data-t="#fBigger">Bigger text</button>
+      <button data-t="#fSmaller">Smaller text</button>
+      <button data-t="#bStyleMenu">Shape and fill…</button>
+      <button data-t="#bPicMenu">Picture…</button>
+      <button data-t="#bLineMenu">Line style…</button>
+      <hr>
+      <button data-t="#bCopyBranch">Copy</button>
+      <button data-t="#bCut">Cut</button>
+      <button data-t="#bPaste">Paste</button>
+      <button data-t="#bPasteKids">Paste nested bubbles</button>
+      <button data-t="#bDuplicate">Duplicate</button>
+    </div>
+  </div>
+  <button id="tDelete" data-t="#bDelete" title="Delete"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete</span></button>
+</div>
 <!-- Notices that show wherever you are, homepage included: a new version, and the offer to install. -->
 <div id="toast"></div>
 <div id="notices">
@@ -606,6 +715,7 @@
     <button id="homeInstallLater">Not now</button>
     <button id="homeInstallNo" class="icon" title="Don't ask again"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
+  <div id="touchAsk" class="notice" hidden><span>This screen works by touch. Use touch controls?</span><button id="touchYes" class="primary">Use touch controls</button><button id="touchNo">No thanks</button></div>
 </div>
 <div id="leaveDlg" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
@@ -642,6 +752,7 @@
     </div>
     <div id="verStatus"></div>
     <button id="verReports" class="ver-reports">Reports and error log…</button>
+    <button id="verTouch" class="ver-reports" hidden>Touch controls: off</button>
     <div class="menu-title">What's new</div>
     <div id="verLog" class="ver-log"></div>
   </div>
@@ -1308,6 +1419,9 @@ addEventListener('error', e => {
 });
 addEventListener('unhandledrejection', e => logError(e.reason, 'promise'));
 let tut = null;   // the tutorial's current step, while it's running
+let touchOn = false;   // touch controls (see setTouch)
+let drawnK = 1, handleTimer = 0;   // the zoom the bubbles' little buttons were last drawn for (touch: they keep a tappable size)
+let devCopy = false;   // set by loadAbout: development copies can switch touch controls on without a touchscreen, to try them
 // In the tutorial, controls for a feature stay hidden until its own step, so they can't be hit by accident.
 const TUT_FEATURE = { link: 'Link two bubbles', notes: 'Write notes', fold: 'Fold branches away' };
 function tutAllows(f) {
@@ -1931,6 +2045,7 @@ function visibleOf(id) { while (hidden.has(id)) id = N(id).parent; return id; }
 // Builds the diagram markup in world coordinates. ui=false gives the clean export version.
 function scene(ui, theme = appTheme) {
   const T = THEMES[theme];
+  if (ui) drawnK = view.k;
   countKids();
   if (ui) fixSel();
   geom = {};
@@ -2119,27 +2234,32 @@ function scene(ui, theme = appTheme) {
     }
     // Badge on a collapsed branch ("+5" hidden ideas); a small "−" on the selected open branch. Both toggle.
     const bx = x + g.w - 4, by = y + 2;
+    // With touch controls, these little buttons are drawn bigger (about 32px across on screen) with a bigger invisible
+    // area to tap, but never much bigger than their bubble: zoomed right out, they shrink along with it.
+    const hs = ui && touchOn ? clamp(1.6 / view.k, 1, Math.max(1, g.h / 22)) : 1;
+    const big = (cx, cy, inner) => hs === 1 ? inner : `<circle cx="${cx}" cy="${cy}" r="${12 * hs + 8}" fill="#000" fill-opacity="0"/>`
+      + `<g transform="translate(${cx} ${cy}) scale(${hs}) translate(${-cx} ${-cy})">${inner}</g>`;
     if (folded) {
       const label = '+' + (subtree(n.id).length - 1), bw = 14 + label.length * 7;
-      body += `<g data-toggle="${n.id}" style="cursor:pointer"><rect x="${bx - bw / 2}" y="${by - 11}" width="${bw}" height="22" rx="11" fill="${c}" stroke="${T.bg}" stroke-width="2"/>`
-        + `<text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-family="${FONT}" font-size="12" font-weight="700" fill="${inkOn(c)}">${label}</text></g>`;
+      body += `<g data-toggle="${n.id}" style="cursor:pointer">` + big(bx, by, `<rect x="${bx - bw / 2}" y="${by - 11}" width="${bw}" height="22" rx="11" fill="${c}" stroke="${T.bg}" stroke-width="2"/>`
+        + `<text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-family="${FONT}" font-size="12" font-weight="700" fill="${inkOn(c)}">${label}</text>`) + '</g>';
     } else if (ui && sel === n.id && kidCount[n.id] && tutAllows('fold')) {
-      body += `<g data-toggle="${n.id}" style="cursor:pointer"><title>Collapse branch</title><circle cx="${bx}" cy="${by}" r="10" fill="${T.paper}" stroke="${c}" stroke-width="1.6"/>`
-        + `<line x1="${bx - 4.5}" y1="${by}" x2="${bx + 4.5}" y2="${by}" stroke="${c}" stroke-width="2" stroke-linecap="round"/></g>`;
+      body += `<g data-toggle="${n.id}" style="cursor:pointer"><title>Collapse branch</title>` + big(bx, by, `<circle cx="${bx}" cy="${by}" r="10" fill="${T.paper}" stroke="${c}" stroke-width="1.6"/>`
+        + `<line x1="${bx - 4.5}" y1="${by}" x2="${bx + 4.5}" y2="${by}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`) + '</g>';
     }
     if (ui && sel === n.id && !editing && tutAllows('link')) {
       // Link handle (bottom-left): drag from it to another bubble, or click it and then the other bubble.
       const hx = x + 3, hy = y + g.h - 3;
       body += `<g data-linkstart="${n.id}" style="cursor:crosshair"><title>Drag to another bubble to link them</title>`
-        + `<circle cx="${hx}" cy="${hy}" r="10" fill="${T.paper}" stroke="${T.sel}" stroke-width="1.6"/>`
-        + `<use href="#i-link" x="${hx - 6}" y="${hy - 6}" width="12" height="12" fill="none" stroke="${T.sel}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+        + big(hx, hy, `<circle cx="${hx}" cy="${hy}" r="10" fill="${T.paper}" stroke="${T.sel}" stroke-width="1.6"/>`
+        + `<use href="#i-link" x="${hx - 6}" y="${hy - 6}" width="12" height="12" fill="none" stroke="${T.sel}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`) + '</g>';
     }
     if (hasNotes(n)) {
       // A little page icon in the bottom-right corner: this bubble has notes (in the app, click it to open them).
       const nx = x + g.w - 3, ny = y + g.h - 3;
       body += `<g data-notes="${n.id}" style="cursor:pointer"><title>Open notes</title>`
-        + `<rect x="${nx - 8}" y="${ny - 10}" width="16" height="19" rx="3" fill="${T.paper}" stroke="${c}" stroke-width="1.6"/>`
-        + [-5, -1, 3].map((dy, i) => `<line x1="${nx - 4}" y1="${ny + dy}" x2="${nx + (i === 2 ? 1 : 4)}" y2="${ny + dy}" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`).join('')
+        + big(nx, ny, `<rect x="${nx - 8}" y="${ny - 10}" width="16" height="19" rx="3" fill="${T.paper}" stroke="${c}" stroke-width="1.6"/>`
+        + [-5, -1, 3].map((dy, i) => `<line x1="${nx - 4}" y1="${ny + dy}" x2="${nx + (i === 2 ? 1 : 4)}" y2="${ny + dy}" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`).join(''))
         + '</g>';
     }
     body += '</g>';
@@ -2151,6 +2271,10 @@ function applyView() {
   const t = `translate(${view.x},${view.y}) scale(${view.k})`;
   world.setAttribute('transform', t); $('#overlay').setAttribute('transform', t);
   positionEditor();
+  if (touchOn && Math.abs(Math.log(view.k / drawnK)) > 0.15) {   // zoomed a fair way: redraw the buttons once it settles
+    clearTimeout(handleTimer);
+    handleTimer = setTimeout(() => { world.innerHTML = scene(true); applyView(); }, 150);
+  }
 }
 function render() {
   world.innerHTML = scene(true);
@@ -3233,12 +3357,13 @@ function nodeAt(p, exclude = []) {
 
 /* ---------- links between any two bubbles ---------- */
 let linkMode = null;   // { from, drag } while choosing the bubble to link to
+const linkHint = () => touchOn ? 'Tap the bubble to link to (or empty space to cancel)' : 'Click the bubble to link to (Esc to cancel)';
 function startLink(from = sel, dragging = false) {
   if (from == null) return toast('Select the bubble to link from first');
   if (editing) finishEdit();
   linkMode = { from, drag: dragging };
   stage.classList.add('linking');
-  if (!dragging) toast('Click the bubble to link to (Esc to cancel)');
+  if (!dragging) toast(linkHint());
 }
 function cancelLink() {
   linkMode = null;
@@ -3260,7 +3385,7 @@ function finishLink(to) {
   doc.links[id] = { id, from, to };
   selLink = id; sel = null;
   render(); autoTidy();   // its ends may turn to face each other
-  toast('Linked. Use the Line menu to change how it looks');
+  toast(touchOn ? 'Linked. More → Line style changes how it looks' : 'Linked. Use the Line menu to change how it looks');
 }
 
 /* ---------- mouse ---------- */
@@ -3306,7 +3431,7 @@ svg.addEventListener('pointerdown', e => {
   const id = t ? +t.dataset.id : null;
   const dbl = now - lastDown.t < 350 && lastDown.id === id && Math.hypot(e.clientX - lastDown.x, e.clientY - lastDown.y) < 6;
   lastDown = { t: dbl ? 0 : now, id, x: e.clientX, y: e.clientY };
-  if (dbl) {
+  if (dbl && !(touchOn && id == null)) {
     if (id != null) edit(id); else if (sel != null) addChild(sel, p); else addFree(p);   // nothing selected: a free bubble
     return;
   }
@@ -3317,9 +3442,19 @@ svg.addEventListener('pointerdown', e => {
     return;
   }
   if (id != null) {
+    const wasSel = sel === id && selLink == null;   // touch: tapping the selected bubble again types in it
     sel = id; selLink = null;
     const ids = e.shiftKey ? [id] : subtree(id);
-    drag = { type: 'node', id, start: p, orig: ids.map(i => [i, N(i).x, N(i).y]), snap: JSON.stringify(doc), moved: false, exclude: subtree(id) };
+    drag = { type: 'node', id, start: p, orig: ids.map(i => [i, N(i).x, N(i).y]), snap: JSON.stringify(doc), moved: false, exclude: subtree(id), wasSel };
+    if (touchOn) {   // touch: holding still on a bubble opens its menu
+      clearTimeout(longPress);
+      longPress = setTimeout(() => {
+        if (drag?.id !== id || drag.moved) return;
+        drag = null; dropTarget = null; render();
+        navigator.vibrate?.(15);
+        toggleMenu($('#tNodeBtn'));
+      }, 500);
+    }
     render();
   } else {
     drag = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y };
@@ -3335,8 +3470,8 @@ svg.addEventListener('pointermove', e => {
     applyView(); return;
   }
   const p = toWorld(e), dx = p.x - drag.start.x, dy = p.y - drag.start.y;
-  if (!drag.moved && Math.hypot(dx, dy) * view.k < 4) return;
-  drag.moved = true;
+  if (!drag.moved && Math.hypot(dx, dy) * view.k < (touchOn ? 10 : 4)) return;   // a fingertip wobbles more than a mouse
+  drag.moved = true; clearTimeout(longPress);
   for (const [i, x, y] of drag.orig) { N(i).x = x + dx; N(i).y = y + dy; }
   const lastMain = isMain(N(drag.id)) && mains().length === 1;   // the last main idea can't be merged into another tree
   const hit = !lastMain && nodeAt(p, drag.exclude);
@@ -3346,13 +3481,18 @@ svg.addEventListener('pointermove', e => {
 function endDrag(e) {
   if (linkMode?.drag) {
     const t = nodeAt(toWorld(e));
-    if (t && t.id === linkMode.from) { linkMode.drag = false; toast('Click the bubble to link to (Esc to cancel)'); return; }
+    if (t && t.id === linkMode.from) { linkMode.drag = false; toast(linkHint()); return; }
     finishLink(t ? t.id : null);
     return;
   }
+  clearTimeout(longPress);
   if (!drag) return;
   const d = drag; drag = null;
   stage.classList.remove('panning');
+  if (touchOn && e.type === 'pointerup' && d.type === 'node' && !d.moved && d.wasSel && N(d.id)) return edit(d.id);
+  if (touchOn && e.type === 'pointerup' && d.type === 'pan' && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 10 && (sel != null || selLink != null)) {
+    sel = selLink = null; render(); return;   // touch: a tap on empty space lets go of the selection
+  }
   if (d.type !== 'node' || !d.moved) return;
   if (dropTarget != null) {
     for (const [i, x, y] of d.orig) { N(i).x = x; N(i).y = y; }
@@ -3366,6 +3506,44 @@ function endDrag(e) {
 }
 svg.addEventListener('pointerup', endDrag);
 svg.addEventListener('pointercancel', endDrag);
+let longPress = 0;
+const touches = new Map();
+let pinch = null, pinchLeftover = false;   // after a pinch, the finger still down does nothing until it lifts
+svg.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size < 2) return;
+  e.stopImmediatePropagation();
+  if (touches.size > 2) return;
+  clearTimeout(longPress);
+  if (drag?.type === 'node' && drag.moved) { for (const [i, x, y] of drag.orig) { N(i).x = x; N(i).y = y; } }
+  drag = null; dropTarget = null; stage.classList.remove('panning');
+  if (linkMode) cancelLink();
+  render();
+  const [a, b] = [...touches.values()];
+  pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, k: view.k, vx: view.x, vy: view.y };
+  svg.setPointerCapture(e.pointerId);
+}, true);
+svg.addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size >= 2) {
+    const [a, b] = [...touches.values()], r = svg.getBoundingClientRect();
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, k = clamp(pinch.k * d / pinch.d, 0.15, 3);
+    // what was under the fingers when they landed stays under them
+    const wx = (pinch.mx - r.left - pinch.vx) / pinch.k, wy = (pinch.my - r.top - pinch.vy) / pinch.k;
+    view.k = k; view.x = mx - r.left - wx * k; view.y = my - r.top - wy * k;
+    applyView();
+  }
+  if (pinch || pinchLeftover) e.stopImmediatePropagation();
+}, true);
+function touchUp(e) {
+  if (!touches.delete(e.pointerId)) return;
+  if (pinch) { if (touches.size < 2) { pinch = null; pinchLeftover = touches.size > 0; } e.stopImmediatePropagation(); }
+  else if (pinchLeftover) { if (!touches.size) pinchLeftover = false; e.stopImmediatePropagation(); }
+}
+svg.addEventListener('pointerup', touchUp, true);
+svg.addEventListener('pointercancel', touchUp, true);
 svg.addEventListener('wheel', e => {
   e.preventDefault();
   cancelAnimationFrame(panFrame);
@@ -3564,7 +3742,9 @@ function revealNode(id) {
   const n = N(id), g = geom[id];
   if (!n || !g) return;
   const [cx, cy] = anim?.to.get(id) ?? [n.x, n.y];   // mid-auto-tidy: aim for where it's heading
-  const W = svg.clientWidth, H = svg.clientHeight, m = 40, bottom = H - $('#hints').offsetHeight - 24, k = view.k;
+  const vv = window.visualViewport, top = svg.getBoundingClientRect().top;
+  const W = svg.clientWidth, H = svg.clientHeight, m = 40, k = view.k;
+  const bottom = Math.min(H - $('#hints').offsetHeight - 24, vv ? vv.offsetTop + vv.height - top - 24 : Infinity);
   const x0 = view.x + (cx - g.w / 2) * k, x1 = view.x + (cx + g.w / 2) * k;
   const y0 = view.y + (cy - g.h / 2) * k, y1 = view.y + (cy + g.h / 2) * k;
   const shift = (lo, hi, min, max) => hi - lo > max - min ? (min + max) / 2 - (lo + hi) / 2   // too big: centre it
@@ -4337,11 +4517,13 @@ function toggleMenu(btn) {   // the menu is the element right after its button
 }
 document.addEventListener('pointerdown', e => { if (!e.target.closest?.('.menu-wrap')) closeMenu(); });
 
+
 /* ---------- light / dark mode ---------- */
 const THEME_STORE = 'spider-diagram:theme';
 function setTheme(t, remember = true) {
   appTheme = t;
   document.documentElement.dataset.theme = t;
+  $('#tTheme').textContent = `Switch to ${t === 'dark' ? 'light' : 'dark'} mode`;
   if (remember) try { localStorage.setItem(THEME_STORE, t); } catch {}
   $('#bTheme').innerHTML = icon(t === 'dark' ? 'sun' : 'moon');
   $('#bTheme').title = $('#homeTheme').title = t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
@@ -4488,6 +4670,7 @@ function syncToolbar() {
   $('#sAuto').checked = doc.settings.autoTidy;
   $('#sLines').value = doc.settings.lines;
   $('#sWrap').value = doc.settings.wrap;
+  syncTouchBar();
 }
 const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
 function newDiagram() {
@@ -4543,6 +4726,57 @@ on('#fBold', 'click', toggleBold);
 on('#fItalic', 'click', toggleItalic);
 on('#fSmaller', 'click', () => resize(-1));
 on('#fBigger', 'click', () => resize(1));
+
+/* ---------- touch controls ---------- */
+// On by itself on a phone-sized touchscreen; a bigger one (a tablet, a Chromebook in tablet mode, a touchscreen
+// laptop) is asked once. Either way it can be switched from the version menu (or the ⋯ menu when it's on).
+const TOUCH_STORE = 'spider-diagram:touch';
+const touchScreen = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
+const phoneSized = () => Math.min(screen.width, screen.height) < 600;
+function setTouch(v, remember = true) {
+  touchOn = v;
+  document.body.classList.toggle('touch', v);
+  if (remember) try { localStorage.setItem(TOUCH_STORE, v ? 'on' : 'off'); } catch {}
+  $('#touchAsk').hidden = true;
+  $('#verTouch').hidden = !touchScreen && !v && !devCopy;
+  $('#verTouch').textContent = 'Touch controls: ' + (v ? 'on' : 'off');
+  closeMenu();
+  if (remember) { render(); sendSystemOnce(); }
+}
+{
+  let pref = null; try { pref = localStorage.getItem(TOUCH_STORE); } catch {}
+  setTouch(pref ? pref === 'on' : touchScreen && phoneSized(), false);
+  if (!pref && touchScreen && !phoneSized()) $('#touchAsk').hidden = false;
+}
+on('#touchYes', 'click', () => setTouch(true));
+on('#touchNo', 'click', () => setTouch(false));
+on('#verTouch', 'click', () => setTouch(!touchOn));
+on('#tOff', 'click', () => setTouch(false));
+on('#tMenuBtn', 'click', e => toggleMenu(e.currentTarget));
+on('#tNodeBtn', 'click', e => { syncTouchBar(); toggleMenu(e.currentTarget); });
+// These type straight away, so they run now (a phone only shows its keyboard for a tap, not a moment later).
+on('#tChild', 'click', () => { if (editing) finishEdit(); addChild(cur()); });
+on('#tSibling', 'click', () => { if (editing) finishEdit(); if (sel != null) addSibling(); });
+on('#tEdit', 'click', () => { if (sel != null && N(sel)) edit(sel); });
+// The rest press the toolbar's own (hidden) button, once the menu they were picked from has closed.
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-t]'), target = b && $(b.dataset.t);
+  if (target) setTimeout(() => { if (!target.disabled) target.click(); });
+});
+// Tapping the bar mustn't take the focus from the bubble being typed in (that would put the keyboard away).
+$('#tBar').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+function syncTouchBar() {
+  if (!touchOn) return;
+  const s = sel != null ? N(sel) : null;
+  $('#tSibling').disabled = $('#tEdit').disabled = !s;
+  $('#tLink').disabled = $('#bLink').disabled;
+  $('#tColor').disabled = $('#bColorMenu').disabled;
+  $('#tDelete').disabled = $('#bDelete').disabled;
+  $('#tColorDot').style.background = $('#colorDot').style.background;
+  $('#tFold').textContent = s?.collapsed ? 'Unfold branch' : 'Fold branch';
+  for (const b of $('#tNodeMenu').querySelectorAll('[data-t]')) b.disabled = $(b.dataset.t).disabled;
+}
+window.visualViewport?.addEventListener('resize', () => { if (editing) { positionEditor(); revealNode(editing.id); } });
 on('#fShape', 'change', e => format(n => { n.shape = e.target.value || undefined; }));
 on('#fFill', 'change', e => format(n => { n.fill = e.target.value || undefined; }));
 on('#fReset', 'click', () => format(n => { for (const k of ['bold', 'italic', 'size', 'shape', 'fill']) delete n[k]; }));
@@ -5918,6 +6152,7 @@ async function loadAbout() {
   if (HOST) try { aboutApp = await api('/api/about'); } catch {}
   else aboutApp.updates = !!APP_UPDATE_URL && APP_VERSION !== 'dev';
   const dev = aboutApp.version === 'dev';
+  devCopy = dev; $('#verTouch').hidden = !touchScreen && !touchOn && !dev;
   $('#verLabel').textContent = dev ? 'Development copy' : 'v' + aboutApp.version;
   $('#verFull').textContent = dev ? 'Development copy' : 'Version ' + aboutApp.version + versionDate(aboutApp.version, ', ');
   $('#verCheck').hidden = !aboutApp.updates;
@@ -6104,7 +6339,7 @@ function systemInfo() {
     os: aboutApp.system || navigator.userAgentData?.platform || navigator.platform, osVersion: aboutApp.osVersion || null, ua, browser: brand || null,
     screen: `${screen.width}×${screen.height} @${devicePixelRatio}x`, window: `${innerWidth}×${innerHeight}`,
     language: navigator.language, launcher: !!HOST, installed: !!aboutApp.installed, theme: appTheme,
-    touch: navigator.maxTouchPoints > 0, cores: navigator.hardwareConcurrency || null,
+    touch: navigator.maxTouchPoints > 0, touchControls: touchOn, cores: navigator.hardwareConcurrency || null,
     // the launcher knows the real amount; browsers only give a rough one (Chrome-like ones, at most 8 GB)
     memory: aboutApp.memory || navigator.deviceMemory || null, memoryExact: !!aboutApp.memory,
   };
@@ -6119,7 +6354,7 @@ errHooks.push(e => {
   if (!$('#reportsDlg').hidden) showErrorLog();
 });
 // Sent again when any of these change (a new version, installing, a system update), not every time it opens.
-const systemKey = () => JSON.stringify([aboutApp.version, !!HOST, !!aboutApp.installed, aboutApp.osVersion || null, aboutApp.memory || null]);
+const systemKey = () => JSON.stringify([aboutApp.version, !!HOST, !!aboutApp.installed, aboutApp.osVersion || null, aboutApp.memory || null, touchOn]);
 function sendSystemOnce() {
   if (reportChoice() !== 'full' || !reportsLive()) return;
   let sent = null; try { sent = localStorage.getItem(SYSTEM_SENT_STORE); } catch {}
@@ -6713,8 +6948,8 @@ if (doc.settings.autoTidy) freezeAll(false);
 setTheme(appTheme, false); fit(); showName();
 let resumeTut = null;
 try { resumeTut = localStorage.getItem(TUT_STORE); } catch {}
-if (firstRun && !launchedWithFile) startTutorial();
-else if (resumeTut != null && !launchedWithFile && TUT_STEPS[+resumeTut]) showTutStep(+resumeTut);   // carry on where you left off
+if (firstRun && !launchedWithFile && !touchOn) startTutorial();   // (the tutorial is for a mouse and keyboard)
+else if (resumeTut != null && !launchedWithFile && !touchOn && TUT_STEPS[+resumeTut]) showTutStep(+resumeTut);   // carry on where you left off
 else if (HOST && !launchedWithFile && !dirty) { leaveDiagram(); showHome(); }   // begin on the homepage, unless there's unsaved work to carry on with
 loadAbout().finally(() => setTimeout(maybeAskReports, 1500));   // once loadAbout has said which version and system this is
 </script>
