@@ -1445,7 +1445,6 @@ addEventListener('error', e => {
 addEventListener('unhandledrejection', e => logError(e.reason, 'promise'));
 let tut = null;   // the tutorial's current step, while it's running
 let touchOn = false;   // touch controls (see setTouch)
-let drawnK = 1, handleTimer = 0;   // the zoom the bubbles' little buttons were last drawn for (touch: they keep a tappable size)
 let devCopy = false;   // set by loadAbout: development copies can switch touch controls on without a touchscreen, to try them
 // In the tutorial, controls for a feature stay hidden until its own step, so they can't be hit by accident.
 const TUT_FEATURE = { link: 'Link two bubbles', notes: 'Write notes', fold: 'Fold branches away' };
@@ -2070,7 +2069,6 @@ function visibleOf(id) { while (hidden.has(id)) id = N(id).parent; return id; }
 // Builds the diagram markup in world coordinates. ui=false gives the clean export version.
 function scene(ui, theme = appTheme) {
   const T = THEMES[theme];
-  if (ui) drawnK = view.k;
   countKids();
   if (ui) fixSel();
   geom = {};
@@ -2259,9 +2257,8 @@ function scene(ui, theme = appTheme) {
     }
     // Badge on a collapsed branch ("+5" hidden ideas); a small "−" on the selected open branch. Both toggle.
     const bx = x + g.w - 4, by = y + 2;
-    // With touch controls, these little buttons are drawn bigger (about 32px across on screen) with a bigger invisible
-    // area to tap, but never much bigger than their bubble: zoomed right out, they shrink along with it.
-    const hs = ui && touchOn ? clamp(1.6 / view.k, 1, Math.max(1, g.h / 22)) : 1;
+    // With touch controls, these little buttons are drawn half as big again, with a bigger invisible area to tap.
+    const hs = ui && touchOn ? 1.5 : 1;
     const big = (cx, cy, inner) => hs === 1 ? inner : `<circle cx="${cx}" cy="${cy}" r="${12 * hs + 8}" fill="#000" fill-opacity="0"/>`
       + `<g transform="translate(${cx} ${cy}) scale(${hs}) translate(${-cx} ${-cy})">${inner}</g>`;
     if (folded) {
@@ -2296,10 +2293,6 @@ function applyView() {
   const t = `translate(${view.x},${view.y}) scale(${view.k})`;
   world.setAttribute('transform', t); $('#overlay').setAttribute('transform', t);
   positionEditor();
-  if (touchOn && Math.abs(Math.log(view.k / drawnK)) > 0.15) {   // zoomed a fair way: redraw the buttons once it settles
-    clearTimeout(handleTimer);
-    handleTimer = setTimeout(() => { world.innerHTML = scene(true); applyView(); }, 150);
-  }
 }
 function render() {
   world.innerHTML = scene(true);
@@ -3868,9 +3861,9 @@ function showName() {
   if (HOST) try { localStorage.setItem(FILE_STORE, JSON.stringify({ filePath, fileName, dirty })); } catch {}
 }
 function setFile(name, path = null, handle = null) { fileName = name; filePath = path; fileHandle = handle; markDirty(false); }
-function download(blob, name) {
+function download(blob, name) {   // (as a plain file: phones add ".json" to a name that doesn't match a JSON blob)
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  a.href = URL.createObjectURL(name.endsWith('.spider') ? new Blob([blob], { type: 'application/octet-stream' }) : blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 const serializeText = () => JSON.stringify(toFile(doc), null, 1);
