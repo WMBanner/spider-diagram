@@ -764,6 +764,11 @@
 <script id="changelog" type="application/json">
 [
  {
+  "version": "2026.12.09.1810",
+  "summary": "The Android app now updates itself, like the computer versions.",
+  "notes": "When a new version comes out, the Android app offers to update and Android asks you to confirm. If you installed the Android app before this version, download this one and install it over the top once; after that it updates itself."
+ },
+ {
   "version": "2026.12.09.1802",
   "summary": "New for advanced users: an Android app, and the homepage shows your diagrams straight away there.",
   "notes": "The web app stays the main way to use Spider Diagram on a phone. For people who want more, spider-diagram-android.apk gives Android the same homepage of diagrams as the computer versions, from folders you choose (including Syncthing, Nextcloud and rclone folders), saving straight back to the file. Also: Save as says where it saved in plain words."
@@ -6208,7 +6213,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.09.1802', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.09.1810', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 // APP_WEB: this is the web app (build.py's docs/, on GitHub Pages). APP_WEB_URL: where it lives, for the plain HTML copy to point to.
 const APP_WEB = false, APP_WEB_URL = 'https://wmbanner.github.io/spider-diagram/';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;   // installed, in its own window
@@ -6337,8 +6342,14 @@ async function runUpdate() {
   }
   go.disabled = true; updating = true;
   $('#updateText').textContent = 'Updating…';
-  try { await api('/api/update/apply'); }
+  let r;
+  try { r = await api('/api/update/apply'); }
   catch (err) { toast(err.message); $('#updateText').textContent = 'The update didn\'t work.'; go.disabled = false; updating = false; return; }
+  if (r.installing) {   // the Android app: Android's installer takes it from here, and closes the app to replace it
+    $('#updateText').textContent = 'Confirm the update in the box Android shows. The app closes while it installs: open it again afterwards.';
+    go.disabled = false; updating = false;   // (so you can try again if you said no)
+    return;
+  }
   // Your diagram is kept in the browser as you go, so it's still here after the app restarts.
   $('#updateText').textContent = 'Restarting…';
   appRestarting = true;
@@ -6349,6 +6360,7 @@ async function runUpdate() {
   location.reload();
 }
 on('#updateGo', 'click', runUpdate);
+window.updateFailed = why => { toast(why); $('#updateText').textContent = 'The update didn\'t install.'; };   // (from the Android app)
 on('#updateLater', 'click', () => { $('#updateBar').hidden = true; updateDismissed = updateInfo?.version ?? null; });
 on('#serverCopy', 'click', () => download(serialize(), slug() + '.spider'));
 on('#verBtn', 'click', e => { toggleMenu(e.currentTarget); $('#verBtn').classList.remove('is-new'); });
