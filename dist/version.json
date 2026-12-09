@@ -1,10 +1,10 @@
 {
- "version": "2026.12.09.1158",
- "base": "2026.12.07.1544",
- "summary": "Works properly offline: no error spam, and the homepage no longer hangs on files kept in iCloud.",
+ "version": "2026.12.09.1802",
+ "base": "2026.12.09.1802",
+ "summary": "New for advanced users: an Android app, and the homepage shows your diagrams straight away there.",
  "sha256": {
-  "spider-diagram-linux": "f33e505a397e9a863be5b12b58f9a1dd92a440764c8d1d228e3e26a30a52b9e7",
-  "spider-diagram-windows.cmd": "b43cccae88642a00e77f80db159ad57f2533c330cd615c4cf4abebaf64d3b718",
-  "spider-diagram-chromeos.html": "ad96d3c5c2100da8778078191cd2af8c1b5dc22a95032e8d1617940ddbd38451"
+  "spider-diagram-linux": "d7217499a9e3d691c17c83d4159fff0401dd6face11658d098e1a90b391c2c4f",
+  "spider-diagram-windows.cmd": "8c4268bbf6c56f7bbcfa15dd87a43ebaa8860411a6de6148f2b3613865b8760a",
+  "spider-diagram-chromeos.html": "c393b9a90ef2a34123c1d3904071a49afdfddb4e76c27467df7c636df3217d63"
  }
 }
