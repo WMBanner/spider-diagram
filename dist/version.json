@@ -1,12 +1,12 @@
 {
- "version": "2026.12.09.1810",
+ "version": "2026.12.09.1818",
  "base": "2026.12.09.1810",
- "summary": "The Android app now updates itself, like the computer versions.",
+ "summary": "No blue box when tapping bubbles on Android or in Chrome, and the dashed selection outline has no seam.",
  "sha256": {
-  "spider-diagram-linux": "e7e56b89da6c5b7f4ed257b866506c8f701826089a2bd70d28376e3241bdef82",
-  "spider-diagram-windows.cmd": "ef59208596a00e641caf701c2fadfe1de39b549e922bec701e8c3982d78bc48a",
-  "spider-diagram-chromeos.html": "c4fec801b2f474cd63657c89dc71f7429f6161485b0268f138c5365ef3d2b0d6",
-  "spider-diagram-android.apk": "1a6eaf266c1c2c3e8894e62d4c3ce9daacc22aa8f40ff47f10667ecf67035c8a"
+  "spider-diagram-linux": "5717a0d869086c55509b5740ed1c38b24198c2989b7c5b74850974bf2daafdb1",
+  "spider-diagram-windows.cmd": "ed8b41ffa48a98c36df851f1ff309065f54c6c9d4eb765614e171d1fc8b0c5c7",
+  "spider-diagram-chromeos.html": "ac3fdf41d34bfe313dce594bdf05728c224e0220d2eb449dad8c74063da6e522",
+  "spider-diagram-android.apk": "3110a0c3ed2e0154dd2e32336db277d757163a5d30761c4bff659fd9be120be9"
  },
- "android": "https://github.com/WMBanner/spider-diagram/releases/download/v2026.12.09.1810/spider-diagram-android.apk"
+ "android": "https://github.com/WMBanner/spider-diagram/releases/download/v2026.12.09.1818/spider-diagram-android.apk"
 }
