@@ -38,6 +38,7 @@
   button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
   button .ic.chev { width: 14px; height: 14px; margin: 0 -3px 0 -2px; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  * { -webkit-tap-highlight-color: transparent; }   /* Chrome and Android's WebView flash a blue box on tap; the app shows its own selection */
   body {
     background: var(--bg); color: var(--ink); overflow: hidden;
     font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -730,15 +731,15 @@
 <div id="reportsDlg" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="reportsTitle">
     <h2 id="reportsTitle">Help make Spider Diagram better?</h2>
-    <p>If something goes wrong on your computer, the developer can only fix it if they know about it. You can choose to send a little information when that happens. It's up to you, and you can change your mind any time from the version button in the bottom-right corner<span class="if-home"> or the homepage</span>.</p>
+    <p>If something goes wrong on your device, the developer can only fix it if they know about it. You can choose to send a little information when that happens. It's up to you, and you can change your mind any time from the version button in the bottom-right corner<span class="if-home"> or the homepage</span>.</p>
     <div class="rep-opts">
-      <label><input type="radio" name="reports" value="full"><span><b>System info and errors</b>Which version of the app, operating system and browser you use, your screen size and how much memory your computer has, plus any errors.</span></label>
+      <label><input type="radio" name="reports" value="full"><span><b>System info and errors</b>Which version of the app, operating system and browser you use, your screen size and how much memory your device has, plus any errors.</span></label>
       <label><input type="radio" name="reports" value="errors"><span><b>Errors only</b>Just what went wrong and where in the app, when something breaks.</span></label>
-      <label><input type="radio" name="reports" value="off"><span><b>Nothing</b>Nothing leaves this computer.</span></label>
+      <label><input type="radio" name="reports" value="off"><span><b>Nothing</b>Nothing leaves this device.</span></label>
     </div>
     <p class="rep-never">Never sent: your diagrams, notes, file names, or anything you type.</p>
     <p id="repDev" class="rep-never" hidden>This copy has been changed since the last published version, so it doesn't send anything.</p>
-    <details id="errLogBox"><summary>Error log on this computer (<span id="errCount">0</span>)</summary>
+    <details id="errLogBox"><summary>Error log on this device (<span id="errCount">0</span>)</summary>
       <pre id="errLog"></pre>
       <div class="row"><button id="errCopy">Copy</button><button id="errFile" hidden>Show log file</button><span class="grow"></span><button id="errClear">Clear</button></div>
     </details>
@@ -2247,7 +2248,12 @@ function scene(ui, theme = appTheme) {
     const folded = n.collapsed && kidCount[n.id];
 
     body += `<g data-id="${n.id}" class="node"${focusTag && !tagsOf(n).includes(focusTag) ? ' opacity=".18"' : ''}>`;
-    if (ui && sel === n.id) body += `<rect x="${x - 6}" y="${y - 6}" width="${g.w + 12 + (folded ? 10 : 0)}" height="${g.h + 12 + (folded ? 10 : 0)}" rx="${Math.min(rx + 6, (g.h + 12) / 2)}" fill="none" stroke="${T.sel}" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if (ui && sel === n.id) {
+      // A whole number of dashes all the way round (pathLength stretches them a touch), so there's no seam where it starts.
+      const sw = g.w + 12 + (folded ? 10 : 0), sh = g.h + 12 + (folded ? 10 : 0), sr = Math.min(rx + 6, (g.h + 12) / 2, sw / 2, sh / 2);
+      const around = 2 * (sw + sh) - (8 - 2 * Math.PI) * sr;
+      body += `<rect x="${x - 6}" y="${y - 6}" width="${sw}" height="${sh}" rx="${sr}" fill="none" stroke="${T.sel}" stroke-width="2" stroke-dasharray="6 4" pathLength="${Math.max(1, Math.round(around / 10)) * 10}"/>`;
+    }
     if (folded && g.shape !== 'text') {
       // A collapsed branch looks like a little stack of cards behind the bubble.
       const ss = stroke === 'none' ? T.bg : stroke, sws = Math.max(sw, 1.5);
