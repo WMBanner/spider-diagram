@@ -105,6 +105,14 @@ def documents_dir():
 CONFIG = config_dir() / 'library.json'
 SKIP_DIRS = {'node_modules', '__pycache__', 'venv', 'site-packages', 'Trash'}
 MAX_DEPTH, MAX_FILES = 6, 3000
+# macOS marks files kept only in the cloud (iCloud "Optimise Mac Storage", OneDrive/Dropbox Files On-Demand)
+# as "dataless". Reading one downloads it first, which can hang for ages when offline, so the library
+# lists them by name instead of opening them. (stat.SF_DATALESS only exists from Python 3.13.)
+SF_DATALESS = 0x40000000
+
+
+def cloud_only(st):
+    return bool(getattr(st, 'st_flags', 0) & SF_DATALESS)
 
 last_seen = time.time()
 live, closed_at = 0, None   # tabs connected right now, and when the last one went
@@ -257,12 +265,20 @@ def remember(p: Path):
         save_config(cfg)
 
 
+def cloud_only_dir(d: Path):
+    try:
+        return cloud_only(d.lstat())
+    except OSError:
+        return True
+
+
 def scan(folder: Path):
     """.spider files under a folder, skipping hidden and bulky directories."""
     base = len(folder.parts)
     for root, dirs, files in os.walk(folder):
         depth = len(Path(root).parts) - base
-        dirs[:] = [] if depth >= MAX_DEPTH else [d for d in dirs if not d.startswith('.') and d not in SKIP_DIRS]
+        dirs[:] = [] if depth >= MAX_DEPTH else [d for d in dirs if not d.startswith('.') and d not in SKIP_DIRS
+                                                 and not cloud_only_dir(Path(root) / d)]
         for f in files:
             if f.endswith('.spider'):
                 yield Path(root) / f
@@ -278,6 +294,10 @@ def summarize(p: Path):
     """Title, counts, searchable text and a lightweight copy for the thumbnail (no pictures, no notes)."""
     st = p.stat()
     key = (st.st_mtime_ns, st.st_size)
+    if cloud_only(st):   # not downloaded: show it by name; it opens (and downloads) when picked
+        return {'path': str(p), 'name': p.name, 'folder': str(p.parent), 'mtime': st.st_mtime, 'bytes': st.st_size,
+                'title': p.stem, 'count': 0, 'notes': 0, 'mains': 1, 'links': 0, 'text': '', 'preview': None,
+                'cloud': True}
     cached = summaries.get(str(p))
     if cached and cached[0] == key:
         return cached[1]
@@ -342,20 +362,25 @@ def summarize(p: Path):
 def library():
     with lock:
         cfg = load_config()
-        paths = {}
-        for folder in cfg['folders']:
-            f = Path(folder)
-            if f.is_dir():
-                for p in scan(f):
-                    paths[str(p)] = p
-                    if len(paths) >= MAX_FILES:
-                        break
-        alive = [r for r in cfg['recent'] if Path(r).is_file()]
-        if alive != cfg['recent']:   # forget recent files that have since been deleted or moved
-            cfg['recent'] = alive
-            save_config(cfg)
-        for r in alive:
-            paths.setdefault(r, Path(r))
+    # The scan runs outside the lock: a slow folder (a network drive, cloud storage while offline) must
+    # never hold up saving, which needs the lock too.
+    paths = {}
+    for folder in cfg['folders']:
+        f = Path(folder)
+        if f.is_dir():
+            for p in scan(f):
+                paths[str(p)] = p
+                if len(paths) >= MAX_FILES:
+                    break
+    alive = [r for r in cfg['recent'] if Path(r).is_file()]
+    gone = set(cfg['recent']) - set(alive)
+    if gone:   # forget recent files that have since been deleted or moved (re-read: a save may have added one)
+        with lock:
+            fresh = load_config()
+            fresh['recent'] = [r for r in fresh['recent'] if r not in gone]
+            save_config(fresh)
+    for r in alive:
+        paths.setdefault(r, Path(r))
     files = []
     for p in paths.values():
         try:
@@ -516,6 +541,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, route(self.path, req))
         except LookupError as e:
             self.send(404, {'error': str(e)})
+        except Offline as e:
+            self.send(503, {'error': str(e), 'offline': True})
         except Exception as e:
             LOG.exception('%s failed', self.path)
             self.send(500, {'error': str(e)})
@@ -862,8 +889,16 @@ def fetch(url, limit=20_000_000):
         return r.read(limit)
 
 
+class Offline(Exception):
+    """The update server couldn't be reached: no internet, most likely. Not a fault, so it isn't logged as one."""
+
+
 def latest():
-    return json.loads(fetch(UPDATE_URL + 'version.json?t=' + str(int(time.time())), 100_000))
+    try:
+        data = fetch(UPDATE_URL + 'version.json?t=' + str(int(time.time())), 100_000)
+    except OSError as e:   # (no connection, a timeout, DNS: URLError and socket errors are all OSErrors)
+        raise Offline("Couldn't reach the update server. Are you online?") from e
+    return json.loads(data)
 
 
 def is_hotfix(info):
