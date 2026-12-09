@@ -21,7 +21,7 @@ All versions: [releases page](https://github.com/WMBanner/spider-diagram/release
 
 ### For advanced users: Android app
 
-On Android, the web app above is the way to go. If you'd like more, there's also [spider-diagram-android.apk](https://github.com/WMBanner/spider-diagram/releases/latest/download/spider-diagram-android.apk): an app that gives your phone the same homepage of diagrams as the computer versions, from folders you choose (Syncthing, Nextcloud and rclone folders work), saves straight back to the file, and opens `.spider` files from other apps. To install it, open the download and allow your browser or file manager to install apps when Android asks. It doesn't update itself: to update, download the newest one and install it over the top (your diagrams and folders stay).
+On Android, the web app above is the way to go. If you'd like more, there's also [spider-diagram-android.apk](https://github.com/WMBanner/spider-diagram/releases/latest/download/spider-diagram-android.apk): an app that gives your phone the same homepage of diagrams as the computer versions, from folders you choose (Syncthing, Nextcloud and rclone folders work), saves straight back to the file, and opens `.spider` files from other apps. To install it, open the download and allow your browser or file manager to install apps when Android asks. Like the computer versions, it **updates itself**: when a new version comes out, it offers to update, and Android asks you to confirm (the first time, it also asks you to allow Spider Diagram to install updates).
 
 ## What it can do
 

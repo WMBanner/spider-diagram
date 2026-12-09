@@ -86,8 +86,24 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {   // a file opened while the app was already running
         super.onNewIntent(intent);
+        if (Updater.INSTALL_STATUS.equals(intent.getAction())) { installStatus(intent); return; }
         setIntent(intent);
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) web.loadUrl(startUrl(intent));
+    }
+
+    /** Android's answer while installing an update: show its "Update this app?" question, or say why it didn't work. */
+    @SuppressWarnings("deprecation")   // (the typed getParcelableExtra is Android 13+)
+    private void installStatus(Intent intent) {
+        int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE);
+        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent ask = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (ask != null) startActivity(ask);
+            return;
+        }
+        if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) return;   // (Android closes the app to replace it)
+        String why = status == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED ? "The update was cancelled."
+            : "The update didn't install: " + intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+        web.evaluateJavascript("window.updateFailed && updateFailed(" + org.json.JSONObject.quote(why) + ")", null);
     }
 
     @Override

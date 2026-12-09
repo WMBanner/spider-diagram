@@ -25,7 +25,7 @@ again with no arguments to finish the unfinished release, rather than starting a
 
 Needs the GitHub command-line tool, logged in once:  gh auth login
 """
-import calendar, json, os, shutil, subprocess, sys, time
+import calendar, hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +49,14 @@ def build_apk(version, env):
     if not APK.exists():   # Gradle makes app-release-unsigned.apk instead when the key is missing
         sys.exit('\nThe Android app came out unsigned: is ~/.local/share/spider-diagram-signing there? Nothing was committed.')
     shutil.copy(APK, HERE / 'dist' / 'spider-diagram-android.apk')
+    # The app updates itself from the GitHub release (the APK isn't in git): tell it where, and its hash.
+    repo = json.loads((HERE / 'release.json').read_text())['repo']
+    data = (HERE / 'dist' / 'spider-diagram-android.apk').read_bytes()
+    for where in (HERE / 'dist' / 'version.json', HERE / 'docs' / 'version.json'):
+        info = json.loads(where.read_text())
+        info['sha256']['spider-diagram-android.apk'] = hashlib.sha256(data).hexdigest()
+        info['android'] = f'https://github.com/{repo}/releases/download/v{version}/spider-diagram-android.apk'
+        where.write_text(json.dumps(info, indent=1) + '\n', encoding='utf-8')
 
 
 def ok(*cmd):

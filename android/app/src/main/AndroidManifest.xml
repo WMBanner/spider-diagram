@@ -4,12 +4,15 @@
     <!-- Reports (if you turn them on) and nothing else: diagrams never leave the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- To install its own updates (Android asks the person to allow it once). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- So the names of apps that provide files (RCX, Nextcloud…) can be shown, e.g. "a copy from RCX". -->
     <queries>
         <intent><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent>
     </queries>
 
     <application
+        android:usesCleartextTraffic="${cleartext}"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"

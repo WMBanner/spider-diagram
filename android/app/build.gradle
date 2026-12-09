@@ -20,6 +20,11 @@ android {
         // release.py passes the release's version, and a code that always goes up (minutes since 2020).
         versionCode = (System.getenv('SPIDER_VERSION_CODE') ?: '1') as int
         versionName = System.getenv('SPIDER_VERSION') ?: 'dev'
+        // Testing the updater (never in a release): a separate app ID, so it installs next to the real app,
+        // allowed plain http to a pretend update server on localhost (adb reverse).
+        def testing = System.getenv('SPIDER_TEST_UPDATES') != null
+        if (testing) applicationIdSuffix = '.updatetest'
+        manifestPlaceholders = [cleartext: testing ? 'true' : 'false']
     }
     signingConfigs {
         if (signing.storeFile) {
@@ -52,7 +57,7 @@ def pageTask = { String name, String source ->
     }
 }
 pageTask('pageDebug', '../index.html')
-pageTask('pageRelease', '../dist/spider-diagram-chromeos.html')
+pageTask('pageRelease', System.getenv('SPIDER_PAGE') ?: '../dist/spider-diagram-chromeos.html')   // (SPIDER_PAGE: testing)
 tasks.named('preBuild') { t ->
     def release = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
     t.dependsOn(release ? 'pageRelease' : 'pageDebug')

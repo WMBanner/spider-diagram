@@ -6337,8 +6337,14 @@ async function runUpdate() {
   }
   go.disabled = true; updating = true;
   $('#updateText').textContent = 'Updating…';
-  try { await api('/api/update/apply'); }
+  let r;
+  try { r = await api('/api/update/apply'); }
   catch (err) { toast(err.message); $('#updateText').textContent = 'The update didn\'t work.'; go.disabled = false; updating = false; return; }
+  if (r.installing) {   // the Android app: Android's installer takes it from here, and closes the app to replace it
+    $('#updateText').textContent = 'Confirm the update in the box Android shows. The app closes while it installs: open it again afterwards.';
+    go.disabled = false; updating = false;   // (so you can try again if you said no)
+    return;
+  }
   // Your diagram is kept in the browser as you go, so it's still here after the app restarts.
   $('#updateText').textContent = 'Restarting…';
   appRestarting = true;
@@ -6349,6 +6355,7 @@ async function runUpdate() {
   location.reload();
 }
 on('#updateGo', 'click', runUpdate);
+window.updateFailed = why => { toast(why); $('#updateText').textContent = 'The update didn\'t install.'; };   // (from the Android app)
 on('#updateLater', 'click', () => { $('#updateBar').hidden = true; updateDismissed = updateInfo?.version ?? null; });
 on('#serverCopy', 'click', () => download(serialize(), slug() + '.spider'));
 on('#verBtn', 'click', e => { toggleMenu(e.currentTarget); $('#verBtn').classList.remove('is-new'); });

@@ -92,6 +92,8 @@ public class Bridge {
                 if (res != null) reply(id, 200, res);   // (null: a picker is open, and answers when it closes)
             } catch (UnknownEndpoint e) {
                 reply(id, 404, error("unknown endpoint"));
+            } catch (Updater.Offline e) {   // (no internet isn't a fault: the page doesn't log it)
+                try { reply(id, 503, error(e.getMessage()).put("offline", true)); } catch (JSONException ignored) { }
             } catch (Exception e) {
                 Log.e(TAG, path + " failed", e);
                 reply(id, 500, error(message(e)));
@@ -147,10 +149,10 @@ public class Bridge {
                 return new JSONObject();
             }
             case "/api/install": return new JSONObject().put("message", "Spider Diagram is already installed on this phone.");
-            case "/api/update/check": return new JSONObject().put("available", false);
+            case "/api/update/check": return updater().check();
+            case "/api/update/apply": return updater().apply();
             case "/api/reveal":
             case "/api/log/show":
-            case "/api/update/apply":
                 throw new IOException("That isn't available on Android.");
             default: throw new UnknownEndpoint();
         }
@@ -261,12 +263,22 @@ public class Bridge {
     // ---------- about ----------
 
     private String version;
+    private Updater updater;
+
+    /** The page's own version and update address (stamped in when it's published; "dev" and none for the working copy). */
+    private synchronized Updater updater() throws IOException {
+        if (updater == null) {
+            String page = app.readAsset("index.html");
+            Matcher v = Pattern.compile("const APP_VERSION = '([^']*)'").matcher(page);
+            Matcher u = Pattern.compile("APP_UPDATE_URL = '([^']*)'").matcher(page);
+            version = v.find() ? v.group(1) : "dev";
+            updater = new Updater(app, u.find() ? u.group(1) : "", version);
+        }
+        return updater;
+    }
 
     private JSONObject about() throws JSONException, IOException {
-        if (version == null) {   // the page's own version (stamped in when it's published; "dev" for the working copy)
-            Matcher m = Pattern.compile("const APP_VERSION = '([^']*)'").matcher(app.readAsset("index.html"));
-            version = m.find() ? m.group(1) : "dev";
-        }
+        boolean updates = updater().enabled();
         ActivityManager.MemoryInfo mem = new ActivityManager.MemoryInfo();
         ((ActivityManager) app.getSystemService(android.content.Context.ACTIVITY_SERVICE)).getMemoryInfo(mem);
         return new JSONObject()
@@ -274,7 +286,7 @@ public class Bridge {
             .put("system", "Android")
             .put("osVersion", "Android " + Build.VERSION.RELEASE)
             .put("memory", memoryGb(mem.totalMem))
-            .put("updates", false)
+            .put("updates", updates)
             .put("canInstall", false)
             .put("installed", true);
     }
