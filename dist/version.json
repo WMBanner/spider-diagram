@@ -1,10 +1,10 @@
 {
- "version": "2026.12.08.1109",
+ "version": "2026.12.09.1158",
  "base": "2026.12.07.1544",
- "summary": "Touch mode: smaller bubble buttons, and saved files keep the .spider name on phones.",
+ "summary": "Works properly offline: no error spam, and the homepage no longer hangs on files kept in iCloud.",
  "sha256": {
-  "spider-diagram-linux": "e5f8280a7fecea8fa65da965a8610b2f0b214af6ce3ca699655cc34d69df72f8",
-  "spider-diagram-windows.cmd": "3e87170b5e0eadfc45ec6f60cfec0e5225335c0a2e6c95cb76a951da86adbc73",
-  "spider-diagram-chromeos.html": "40a50aa620441dd71de80fd1f9b40a1b5c5fb2d58ebb03720bb7db615c779265"
+  "spider-diagram-linux": "f33e505a397e9a863be5b12b58f9a1dd92a440764c8d1d228e3e26a30a52b9e7",
+  "spider-diagram-windows.cmd": "b43cccae88642a00e77f80db159ad57f2533c330cd615c4cf4abebaf64d3b718",
+  "spider-diagram-chromeos.html": "ad96d3c5c2100da8778078191cd2af8c1b5dc22a95032e8d1617940ddbd38451"
  }
 }

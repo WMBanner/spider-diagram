@@ -340,6 +340,8 @@
   .card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .card .thumb { aspect-ratio: 16 / 10; background-color: var(--stage); background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 14px 14px; border-bottom: 1px solid var(--line); }
   .card .thumb svg { display: block; width: 100%; height: 100%; }
+  .card .thumb.cloud { display: grid; place-items: center; color: var(--muted); }
+  .card .thumb.cloud svg { width: 40px; height: 40px; stroke-width: 1.5; }
   .card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .card .title { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card .meta { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -445,6 +447,7 @@
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
@@ -767,6 +770,11 @@
 <!-- What each version changed, newest first: release.py adds an entry, and the menu above shows them. -->
 <script id="changelog" type="application/json">
 [
+ {
+  "version": "2026.12.09.1158",
+  "summary": "Works properly offline: no error spam, and the homepage no longer hangs on files kept in iCloud.",
+  "notes": "Offline update checks no longer log errors. Files stored online only (iCloud with Optimise Mac Storage, OneDrive or Dropbox on demand) show by name with a cloud icon instead of being read, which could hang without internet. If the library is slow to load, the homepage says so after 10 seconds and you can still open or start a diagram. A slow library also no longer holds up saving."
+ },
  {
   "version": "2026.12.08.1109",
   "summary": "Touch mode: smaller bubble buttons, and saved files keep the .spider name on phones.",
@@ -3888,7 +3896,7 @@ async function api(path, body = {}) {
   if (r.status === 403) { appStopped(); throw new Error(stopped); }   // a new copy of the app, which doesn't know this tab
   const j = await r.json().catch(() => ({ error: stopped }));
   if (!r.ok || j.error) {
-    if (r.status >= 500) logError(j.error || r.statusText, 'launcher ' + path);
+    if (r.status >= 500 && !j.offline) logError(j.error || r.statusText, 'launcher ' + path);   // (being offline isn't an error)
     throw new Error(j.error || r.statusText);
   }
   return j;
@@ -5408,11 +5416,19 @@ async function showHome() {
   }
   $('#homeStatus').textContent = library ? '' : 'Finding your diagrams…';
   if (library) renderHome();
+  // A library folder can be slow to read (a network drive, or cloud storage while offline). Rather than
+  // spinning forever, say so after a while and let people start or open a diagram meanwhile.
+  const slow = library ? 0 : setTimeout(() => {
+    if (library || homeEl.hidden) return;
+    $('#homeStatus').textContent = 'Still looking for your diagrams…';
+    $('#homeGrid').innerHTML = `<button class="card new" id="homeNewCard">${icon('plus')}New diagram</button><div class="home-empty">One of your library folders is taking a long time to read. If it's kept in cloud storage (like iCloud), you might be offline.<br>You can still open a file or start a new diagram while you wait.</div>`;
+  }, 10000);
   try { library = await api('/api/library'); }
   catch (err) {
     $('#homeStatus').textContent = /unknown endpoint/.test(err.message) ? 'Close this tab and reopen Spider Diagram to see your library' : err.message;
     return;
   }
+  finally { clearTimeout(slow); }
   renderHome();
 }
 function hideHome() { homeEl.hidden = true; $('#homeFoldersPanel').hidden = true; }
@@ -5449,9 +5465,9 @@ function renderHome() {
     : `${n} diagram${n === 1 ? '' : 's'}`;
   const cards = files.map(({ f }) => {
     const snip = terms.length ? snippet(f.text, terms) : '';
-    const meta = `${f.mains > 1 ? `${f.mains} main ideas · ` : ''}${f.count} bubble${f.count === 1 ? '' : 's'}${f.notes ? ` · ${f.notes} with notes` : ''}${f.links ? ` · ${f.links} link${f.links === 1 ? '' : 's'}` : ''} · ${ago(f.mtime)}`;
+    const meta = f.cloud ? `Stored online only, not downloaded yet · ${ago(f.mtime)}` : `${f.mains > 1 ? `${f.mains} main ideas · ` : ''}${f.count} bubble${f.count === 1 ? '' : 's'}${f.notes ? ` · ${f.notes} with notes` : ''}${f.links ? ` · ${f.links} link${f.links === 1 ? '' : 's'}` : ''} · ${ago(f.mtime)}`;
     return `<div class="card${f.path === filePath ? ' current' : ''}" role="button" tabindex="0" data-path="${esc(f.path)}" title="${esc(tilde(f.path))}">
-      <div class="thumb">${thumbnail(f)}</div>
+      <div class="thumb${f.cloud ? ' cloud' : ''}" ${f.cloud ? 'title="Stored online only: opening it downloads it first"' : ''}>${f.cloud ? icon('cloud') : thumbnail(f)}</div>
       ${f.path === filePath ? '<span class="badge">Open now</span>' : ''}
       <button class="reveal" data-reveal="${esc(f.path)}" title="Show in folder">${icon('folder-open')}</button>
       <div class="body">
@@ -6178,7 +6194,7 @@ svg.addEventListener('dblclick', e => {
 
 /* ---------- version, installing and updates ---------- */
 // build.py stamps these into each release; the source copy says 'dev' and never looks for updates.
-const APP_VERSION = '2026.12.08.1109', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
+const APP_VERSION = '2026.12.09.1158', APP_UPDATE_URL = 'https://raw.githubusercontent.com/WMBanner/spider-diagram/main/dist/';
 // APP_WEB: this is the web app (build.py's docs/, on GitHub Pages). APP_WEB_URL: where it lives, for the plain HTML copy to point to.
 const APP_WEB = true, APP_WEB_URL = 'https://wmbanner.github.io/spider-diagram/';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;   // installed, in its own window

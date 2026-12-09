@@ -764,6 +764,11 @@
 <script id="changelog" type="application/json">
 [
  {
+  "version": "2026.12.09.1158",
+  "summary": "Works properly offline: no error spam, and the homepage no longer hangs on files kept in iCloud.",
+  "notes": "Offline update checks no longer log errors. Files stored online only (iCloud with Optimise Mac Storage, OneDrive or Dropbox on demand) show by name with a cloud icon instead of being read, which could hang without internet. If the library is slow to load, the homepage says so after 10 seconds and you can still open or start a diagram. A slow library also no longer holds up saving."
+ },
+ {
   "version": "2026.12.08.1109",
   "summary": "Touch mode: smaller bubble buttons, and saved files keep the .spider name on phones.",
   "notes": "The link, collapse and notes buttons are a flat 1.5x size in touch mode. Saving on Android no longer adds .json to the file name."
