@@ -19,6 +19,10 @@ The app's homepage offers to **install** it, adding it to your Start menu (Windo
 
 All versions: [releases page](https://github.com/WMBanner/spider-diagram/releases).
 
+### For advanced users: Android app
+
+On Android, the web app above is the way to go. If you'd like more, there's also [spider-diagram-android.apk](https://github.com/WMBanner/spider-diagram/releases/latest/download/spider-diagram-android.apk): an app that gives your phone the same homepage of diagrams as the computer versions, from folders you choose (Syncthing, Nextcloud and rclone folders work), saves straight back to the file, and opens `.spider` files from other apps. To install it, open the download and allow your browser or file manager to install apps when Android asks. It doesn't update itself: to update, download the newest one and install it over the top (your diagrams and folders stay).
+
 ## What it can do
 
 - <kbd>Tab</kbd> adds a branch, <kbd>Enter</kbd> adds a sibling, and you just type to fill them in

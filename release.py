@@ -25,17 +25,30 @@ again with no arguments to finish the unfinished release, rather than starting a
 
 Needs the GitHub command-line tool, logged in once:  gh auth login
 """
-import json, os, subprocess, sys, time
+import calendar, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 START, END = '<script id="changelog" type="application/json">\n', '\n</script>'
-FILES = ['spider-diagram-chromeos.html', 'spider-diagram-linux', 'spider-diagram-mac.zip', 'spider-diagram-windows.cmd']
+FILES = ['spider-diagram-chromeos.html', 'spider-diagram-linux', 'spider-diagram-mac.zip', 'spider-diagram-windows.cmd',
+         'spider-diagram-android.apk']   # (the APK isn't kept in git: it's only on the release)
+APK = HERE / 'android' / 'app' / 'build' / 'outputs' / 'apk' / 'release' / 'app-release.apk'
 
 
-def run(*cmd, env=None):
+def run(*cmd, env=None, cwd=HERE):
     print('$', ' '.join(cmd))
-    subprocess.run(cmd, cwd=HERE, check=True, env=env)
+    subprocess.run(cmd, cwd=cwd, check=True, env=env)
+
+
+def build_apk(version, env):
+    """The Android app (for advanced users), wrapped round the page just built into dist/. Its version code
+    has to go up with every release: minutes since 2020 does. Needs the signing key (see android/app/build.gradle)."""
+    code = (calendar.timegm(time.strptime(version, '%Y.%m.%d.%H%M')) - calendar.timegm((2020, 1, 1, 0, 0, 0))) // 60
+    APK.unlink(missing_ok=True)
+    run('./gradlew', '-q', 'assembleRelease', env={**env, 'SPIDER_VERSION_CODE': str(code)}, cwd=HERE / 'android')
+    if not APK.exists():   # Gradle makes app-release-unsigned.apk instead when the key is missing
+        sys.exit('\nThe Android app came out unsigned: is ~/.local/share/spider-diagram-signing there? Nothing was committed.')
+    shutil.copy(APK, HERE / 'dist' / 'spider-diagram-android.apk')
 
 
 def ok(*cmd):
@@ -130,6 +143,7 @@ def main():
         print(f"Hotfix to {env['SPIDER_BASE']}")
     add_to_changelog(version, summary, notes)
     run(sys.executable, 'build.py', '--release', env=env)
+    build_apk(version, env)
     run('git', 'add', '-A')
     run('git', 'commit', '-m', f'{summary}\n\n{notes}\n\nRelease {version}'.replace('\n\n\n\n', '\n\n'))
     publish(version)

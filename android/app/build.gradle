@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release builds are signed with the key in ~/.local/share/spider-diagram-signing (kept out of the repo;
+// Android only installs an update signed with the same key, so it must never be lost). Without it,
+// release builds come out unsigned.
+def signing = new Properties()
+def signingFile = new File(System.getProperty('user.home'), '.local/share/spider-diagram-signing/signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace = 'io.github.wmbanner.spiderdiagram'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.wmbanner.spiderdiagram'
+        minSdk = 26        // Android 8
+        targetSdk = 36
+        // release.py passes the release's version, and a code that always goes up (minutes since 2020).
+        versionCode = (System.getenv('SPIDER_VERSION_CODE') ?: '1') as int
+        versionName = System.getenv('SPIDER_VERSION') ?: 'dev'
+    }
+    signingConfigs {
+        if (signing.storeFile) {
+            release {
+                storeFile = file(signing.storeFile)
+                storePassword = signing.storePassword
+                keyAlias = signing.keyAlias
+                keyPassword = signing.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false   // (a few hundred lines of Java: nothing to shrink)
+            if (signing.storeFile) signingConfig = signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// The page the app shows: debug builds take the working copy (../../index.html, a "Development copy" that
+// never sends reports); release builds take the last published page (../../dist/spider-diagram-chromeos.html).
+def pageTask = { String name, String source ->
+    tasks.register(name, Copy) {
+        from(rootProject.file(source)) { rename { 'index.html' } }
+        into 'src/main/assets'
+    }
+}
+pageTask('pageDebug', '../index.html')
+pageTask('pageRelease', '../dist/spider-diagram-chromeos.html')
+tasks.named('preBuild') { t ->
+    def release = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+    t.dependsOn(release ? 'pageRelease' : 'pageDebug')
+}

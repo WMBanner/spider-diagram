@@ -3900,6 +3900,15 @@ async function api(path, body = {}) {
 // app is open again by reloading itself, rather than the app opening another tab. The diagram is kept in
 // the browser meanwhile, so reloading loses nothing.
 let appGone = false, appRestarting = false, alive = null;
+// The Android app's back button: close what's open (a menu, a dialog, typing), then go to the homepage; false = leave the app.
+window.spiderBack = () => {
+  if (document.querySelector('.menu:not([hidden])')) { closeMenu(); return true; }
+  const dlg = [...document.querySelectorAll('[id$="Dlg"]')].find(d => !d.hidden);
+  if (dlg) { dlg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true; }
+  if (editing) { finishEdit(); return true; }
+  if (homeEl.hidden) { showHome(); return true; }
+  return false;
+};
 function connectApp() {
   alive = new EventSource('/api/alive?token=' + encodeURIComponent(HOST.token));
   alive.onerror = () => { if (!appRestarting) api('/api/ping').catch(() => {}); };   // gone, or just a hiccup?
@@ -3943,7 +3952,7 @@ async function saveAs() {
   if (HOST) {
     try {
       const r = await api('/api/save-as', { suggested, data: serializeText() });
-      if (!r.cancelled) { setFile(r.name, r.path); toast('Saved ' + r.path); }
+      if (!r.cancelled) { setFile(r.name, r.path); toast('Saved ' + (r.label || r.path)); }
     } catch (err) { toast(err.message); }
     return;
   }
@@ -5366,7 +5375,10 @@ try { setHints(localStorage.getItem(HINTS) === '1'); } catch { setHints(false); 
    and sends each one's title, text (bubbles + notes) and a picture-free copy for the thumbnail. */
 const homeEl = $('#home');
 let library = null, thumbs = new Map();   // thumbnail SVG per path+mtime
-const tilde = p => library?.home && p.startsWith(library.home) ? '~' + p.slice(library.home.length) : p;
+// How a library path is shown: from your home folder (~/…), or the name the app gives it (Android's addresses are unreadable).
+const tilde = p => library?.labels?.[p] ?? (library?.home && p.startsWith(library.home) ? '~' + p.slice(library.home.length) : p);
+// The Android app: no "Show in folder" or log file there. (Its token is there from the start; aboutApp only once /api/about answers.)
+const onAndroid = () => HOST?.token === 'android' || aboutApp.system === 'Android';
 function ago(t) {
   const s = Date.now() / 1000 - t, units = [[60, 'second'], [60, 'minute'], [24, 'hour'], [7, 'day'], [4.35, 'week'], [12, 'month'], [Infinity, 'year']];
   let v = s;
@@ -5416,7 +5428,11 @@ async function showHome() {
     $('#homeStatus').textContent = 'Still looking for your diagrams…';
     $('#homeGrid').innerHTML = `<button class="card new" id="homeNewCard">${icon('plus')}New diagram</button><div class="home-empty">One of your library folders is taking a long time to read. If it's kept in cloud storage (like iCloud), you might be offline.<br>You can still open a file or start a new diagram while you wait.</div>`;
   }, 10000);
-  try { library = await api('/api/library'); }
+  try {
+    // The Android app can answer with the list from last time (stale) at once; the fresh one follows.
+    library = await api('/api/library', library ? {} : { cached: true });
+    if (library.stale) { renderHome(); library = await api('/api/library'); }
+  }
   catch (err) {
     $('#homeStatus').textContent = /unknown endpoint/.test(err.message) ? 'Close this tab and reopen Spider Diagram to see your library' : err.message;
     return;
@@ -5462,7 +5478,7 @@ function renderHome() {
     return `<div class="card${f.path === filePath ? ' current' : ''}" role="button" tabindex="0" data-path="${esc(f.path)}" title="${esc(tilde(f.path))}">
       <div class="thumb${f.cloud ? ' cloud' : ''}" ${f.cloud ? 'title="Stored online only: opening it downloads it first"' : ''}>${f.cloud ? icon('cloud') : thumbnail(f)}</div>
       ${f.path === filePath ? '<span class="badge">Open now</span>' : ''}
-      <button class="reveal" data-reveal="${esc(f.path)}" title="Show in folder">${icon('folder-open')}</button>
+      ${onAndroid() ? '' : `<button class="reveal" data-reveal="${esc(f.path)}" title="Show in folder">${icon('folder-open')}</button>`}
       <div class="body">
         <div class="title">${highlight(f.title, terms)}</div>
         <div class="meta">${esc(meta)}</div>
@@ -6445,7 +6461,7 @@ function openReports(first = false) {
   $('#reportsTitle').textContent = first ? 'Help make Spider Diagram better?' : 'Reports and error log';
   $('#reportsLater').textContent = first ? 'Ask me later' : 'Cancel';
   $('#reportsDlg .if-home').hidden = !HOST;
-  $('#errFile').hidden = !HOST;
+  $('#errFile').hidden = !HOST || onAndroid();
   $('#errLogBox').hidden = first;
   $('#repDev').hidden = aboutApp.version !== 'dev';
   for (const r of document.querySelectorAll('[name="reports"]')) r.checked = r.value === reportChoice();
